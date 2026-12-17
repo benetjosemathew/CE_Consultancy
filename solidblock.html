@@ -1,0 +1,2699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Solid Concrete Block Test Certificate Generator</title>
+<script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
+<style>
+  :root{
+    --ink:#1c2430; --muted:#5b6472; --line:#d8dde3; --bg:#f5f6f8;
+    --accent:#2a5d8f; --accent-light:#eaf1f8; --danger:#b3392c;
+  }
+  *{box-sizing:border-box;}
+  body{
+    font-family: "Segoe UI", Arial, sans-serif; background:var(--bg); color:var(--ink);
+    margin:0; padding:24px;
+  }
+  .wrap{ max-width:920px; margin:0 auto; }
+  h1{ font-size:1.4rem; margin-bottom:2px; }
+  .subtitle{ color:var(--muted); margin-top:0; margin-bottom:20px; font-size:.9rem; }
+  .site-nav{ font-size:.85rem; margin-bottom:14px; }
+  .site-nav a{ color:var(--accent); text-decoration:none; margin-right:14px; }
+  .site-nav a.current{ color:var(--ink); font-weight:600; text-decoration:none; cursor:default; }
+  .site-nav a:hover{ text-decoration:underline; }
+  .card{
+    background:#fff; border:1px solid var(--line); border-radius:8px;
+    padding:18px 20px; margin-bottom:16px;
+  }
+  .card h2{ font-size:1rem; margin:0 0 12px 0; color:var(--accent); border-bottom:1px solid var(--line); padding-bottom:8px;}
+  .row{ display:flex; gap:14px; flex-wrap:wrap; margin-bottom:10px; }
+  .field{ flex:1 1 180px; display:flex; flex-direction:column; gap:4px; }
+  .field.narrow{ flex:0 0 90px; }
+  label{ font-size:.78rem; color:var(--muted); font-weight:600; }
+  input, select, textarea{
+    padding:7px 8px; border:1px solid var(--line); border-radius:5px; font-size:.9rem;
+    font-family:inherit; width:100%;
+  }
+  input:focus, select:focus, textarea:focus{ outline:2px solid var(--accent-light); border-color:var(--accent); }
+  .hint{ font-size:.72rem; color:var(--muted); margin-top:2px; }
+  .preview-box{
+    background:var(--accent-light); border:1px solid var(--accent); border-radius:5px;
+    padding:8px 10px; font-family:monospace; font-size:.95rem; margin-top:6px;
+  }
+  table.specimen{ width:100%; border-collapse:collapse; margin-top:6px; }
+  table.specimen th, table.specimen td{
+    border:1px solid var(--line); padding:6px 8px; font-size:.85rem; text-align:center;
+  }
+  table.specimen th{ background:#f0f2f5; font-weight:600; font-size:.75rem; }
+  table.specimen input, table.specimen select{ text-align:center; padding:5px; }
+  table.specimen td.calc{ background:#fbfcfd; font-weight:600; color:var(--accent); }
+  .remove-specimen-btn{ padding:3px 8px; font-size:.8rem; border-color:var(--danger); color:var(--danger); }
+  table.specimen input[type="checkbox"]{ width:auto; }
+  .checkbox-row{ display:flex; gap:20px; flex-wrap:wrap; margin-bottom:6px; }
+  .checkbox-row label{ display:flex; align-items:center; gap:6px; font-size:.88rem; color:var(--ink); font-weight:400; }
+  .checkbox-row input[type="checkbox"]{ width:auto; }
+  #addressSearchWrap{ position:relative; }
+  #addressResults{
+    position:absolute; top:100%; left:0; right:0; background:#fff; border:1px solid var(--line);
+    border-top:none; max-height:220px; overflow-y:auto; z-index:20; border-radius:0 0 6px 6px;
+    box-shadow:0 6px 12px rgba(0,0,0,.08);
+  }
+  .addr-option{ padding:8px 10px; cursor:pointer; font-size:.85rem; white-space:pre-line; border-bottom:1px solid var(--line); }
+  .addr-option:hover{ background:var(--accent-light); }
+  .addr-option .id{ color:var(--muted); font-size:.72rem; display:block; margin-bottom:2px; }
+  #selectedAddress{
+    white-space:pre-line; background:var(--accent-light); border:1px solid var(--accent);
+    border-radius:5px; padding:8px 10px; font-size:.85rem; margin-top:8px; display:none;
+  }
+  #selectedAddress button{ float:right; background:none; border:none; color:var(--danger); cursor:pointer; font-size:.8rem; }
+  .add-address-form{ display:none; margin-top:10px; border-top:1px dashed var(--line); padding-top:10px; }
+  .add-address-form textarea{ min-height:80px; }
+  button{
+    background:var(--accent); color:#fff; border:none; border-radius:6px; padding:9px 16px;
+    font-size:.88rem; cursor:pointer; font-weight:600;
+  }
+  button.secondary{ background:#fff; color:var(--accent); border:1px solid var(--accent); }
+  button:disabled{ opacity:.5; cursor:not-allowed; }
+  .toolbar{ display:flex; gap:10px; align-items:center; margin-top:8px; flex-wrap:wrap; }
+  #generateBtn{ font-size:1rem; padding:12px 22px; }
+  #statusMsg{ margin-top:10px; font-size:.85rem; }
+  #statusMsg.error{ color:var(--danger); }
+  #statusMsg.ok{ color:#1c7a3e; }
+  .config-status{ font-size:.78rem; color:var(--muted); margin-bottom:8px; }
+  .config-status.bad{ color:var(--danger); }
+  .sig-cols{ display:flex; gap:24px; flex-wrap:wrap; }
+  .sig-col{ flex:1 1 220px; min-width:200px; }
+  .sig-col > label{ display:block; margin-bottom:6px; }
+  .sig-name-row{ display:flex; gap:8px; align-items:flex-start; margin-bottom:8px; }
+  .sig-name-row .field{ flex:1 1 auto; }
+  .sig-name-row .field.other-name{ flex:1 1 auto; margin-top:0; }
+  .remove-name-btn{ background:none; border:1px solid var(--line); color:var(--danger); border-radius:5px; padding:6px 9px; font-size:.8rem; line-height:1; cursor:pointer; flex:0 0 auto; }
+  .add-name-btn{ background:#fff; color:var(--accent); border:1px solid var(--accent); padding:5px 10px; font-size:.78rem; border-radius:5px; }
+  .advanced-toggle-row{ text-align:center; margin:18px 0 6px; }
+  .advanced-toggle-btn{
+    background:none; border:none; color:var(--muted); font-size:.75rem; font-weight:400;
+    cursor:pointer; padding:4px 8px; text-decoration:underline; text-decoration-style:dotted;
+  }
+  .advanced-toggle-btn:hover{ color:var(--accent); }
+  .advanced-section .card{ border-style:dashed; }
+  .backup-result{
+    padding:8px 10px; border:1px solid var(--line); border-radius:5px; margin-top:6px;
+    font-size:.82rem; cursor:pointer;
+  }
+  .backup-result:hover{ background:var(--accent-light); }
+  .result-line{ margin-top:8px; padding:7px 10px; border-radius:5px; font-size:.82rem; background:#f0f2f5; border:1px solid var(--line); }
+  .result-line.good{ background:#eef7f1; border-color:#9cc9ab; color:#1c5e33; }
+  .result-line.bad{ background:#fbecea; border-color:var(--danger); color:var(--danger); }
+  .prompt-scope{ background:var(--accent-light); border:1px solid var(--accent); border-radius:5px; padding:8px 10px; font-size:.82rem; margin:6px 0 4px; line-height:1.45; }
+  .prompt-scope.bad{ background:#fbecea; border-color:var(--danger); color:var(--danger); }
+  .site-footer{
+    margin-top:28px; padding:16px 0 8px; border-top:1px solid var(--line);
+    text-align:center; font-size:.75rem; color:var(--muted);
+  }
+  .site-footer p{ margin:2px 0; }
+
+  /* Batch (multiple reports -> one .docx) */
+  table.batch{ width:100%; border-collapse:collapse; margin-top:6px; }
+  table.batch th, table.batch td{ border:1px solid var(--line); padding:5px 7px; font-size:.8rem; text-align:left; vertical-align:top; }
+  table.batch th{ background:#f0f2f5; font-size:.72rem; }
+  table.batch td.num{ text-align:center; }
+  table.batch tr.editing td{ background:#fff8e1; }
+  table.batch .issues{ color:var(--danger); font-size:.72rem; margin-top:3px; }
+  table.batch .note{ color:#8a5a00; font-size:.72rem; margin-top:3px; }
+  table.batch .addr-unsaved{ color:#8a5a00; font-size:.72rem; }
+  .mini-btn{ padding:3px 8px; font-size:.75rem; font-weight:500; margin:1px 2px 1px 0; }
+  .mini-btn.danger{ background:#fff; border:1px solid var(--danger); color:var(--danger); }
+  #batchEmpty{ font-size:.82rem; color:var(--muted); }
+  #batchStatus{ margin-top:10px; font-size:.85rem; }
+  #batchStatus.error{ color:var(--danger); }
+  #batchStatus.ok{ color:#1c7a3e; }
+  #editBanner{ display:none; background:#fff8e1; border:1px solid #e0b400; border-radius:5px; padding:6px 10px; font-size:.82rem; margin-bottom:8px; }
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="site-nav">
+    <a href="index.html">Cube Test</a>
+    <a href="brick.html">Brick Test</a>
+    <a href="paving.html">Paving Block Test</a>
+    <a href="soilblock.html">Soil Block Test</a>
+    <a href="solidblock.html" class="current">Solid Block Test</a>
+  </div>
+  <h1>Solid Concrete Blocks (IS 2185 (Part 1) : 2005) — Report Generator</h1>
+  <p class="subtitle">Fills a lab test certificate .docx from your data. Prints on existing letterhead — no header/footer is added.</p>
+
+  <div class="card">
+    <h2>Backend status</h2>
+    <div id="configStatus" class="config-status">Loading configuration from Google Sheet…</div>
+  </div>
+
+  <div class="card">
+    <h2>1. Report Number &amp; Date</h2>
+    <div id="lastSubmittedInfo" class="hint" style="margin-bottom:10px;">Loading last submitted report…</div>
+    <div class="row">
+      <div class="field narrow">
+        <label for="reportNum">Report No.</label>
+        <input type="text" id="reportNum" placeholder="e.g. 3" inputmode="numeric">
+      </div>
+      <div class="field narrow">
+        <label for="reportMonth">Month</label>
+        <select id="reportMonth"></select>
+      </div>
+      <div class="field narrow">
+        <label for="reportYear">Year</label>
+        <input type="number" id="reportYear" min="2000" max="2100">
+      </div>
+      <div class="field">
+        <label for="reportDate">Report Date</label>
+        <input type="date" id="reportDate">
+      </div>
+    </div>
+    <div class="hint">Composed report number (numbering is continuous with the Cube reports — same lab, one sequence):</div>
+    <div class="preview-box" id="reportNumPreview">—</div>
+    <div class="row" style="margin-top:10px;">
+      <div class="field narrow">
+        <label for="pageNumber">Result Page No.</label>
+        <input type="text" id="pageNumber" placeholder="e.g. 42 or 12-A">
+      </div>
+    </div>
+    <div class="hint">The page number where this result is recorded in your register — letters and hyphens allowed (e.g. "12-A"). Stored in the report log; not printed on the certificate itself.</div>
+  </div>
+
+  <div class="card">
+    <h2>2. Addressee ("To:")</h2>
+    <div id="addressSearchWrap">
+      <label for="addressSearch">Search existing address book</label>
+      <input type="text" id="addressSearch" placeholder="Type a name, office, or ID…" autocomplete="off">
+      <div id="addressResults" style="display:none;"></div>
+    </div>
+    <div id="selectedAddress"></div>
+    <div class="toolbar">
+      <button type="button" class="secondary" id="showAddAddressBtn">+ Add new address</button>
+    </div>
+    <div class="add-address-form" id="addAddressForm">
+      <label for="newAddressShort">Address Short (optional — leave blank to auto-generate)</label>
+      <input type="text" id="newAddressShort" placeholder="e.g. PDY-AE">
+      <label for="newAddressText" style="margin-top:8px;">New address (multi-line, e.g. name / designation / office)</label>
+      <textarea id="newAddressText" placeholder="The Assistant Engineer&#10;LID&amp;EW Division&#10;PDY"></textarea>
+      <div class="toolbar">
+        <button type="button" id="saveAddressBtn">Save &amp; use</button>
+        <button type="button" class="secondary" id="cancelAddAddressBtn">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>3. References (leave blank for "Not Specified")</h2>
+    <div class="row">
+      <div class="field">
+        <label for="workDesc">Work Description</label>
+        <input type="text" id="workDesc" placeholder="e.g. SO 212/25-26 construction of compound wall with solid concrete blocks">
+      </div>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label for="aeLetterRef">AE Letter Reference</label>
+        <input type="text" id="aeLetterRef" placeholder="e.g. 41/AE/BLD/PDY/2025-26">
+      </div>
+      <div class="field narrow">
+        <label for="aeLetterDate">AE Letter Date</label>
+        <input type="date" id="aeLetterDate">
+      </div>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label for="agreementNumber">Agreement Number</label>
+        <input type="text" id="agreementNumber" placeholder="e.g. 41/AE/BLD/PDY/2025-26">
+      </div>
+      <div class="field narrow">
+        <label for="agreementDate">Agreement Date</label>
+        <input type="date" id="agreementDate">
+      </div>
+    </div>
+    <div class="hint">Two optional extra references (only appear in the document if filled in):</div>
+    <div class="row">
+      <div class="field">
+        <label for="extraRef1">Extra Reference 1 (optional)</label>
+        <input type="text" id="extraRef1" placeholder="Free text">
+      </div>
+      <div class="field">
+        <label for="extraRef2">Extra Reference 2 (optional)</label>
+        <input type="text" id="extraRef2" placeholder="Free text">
+      </div>
+    </div>
+    <div class="hint">The IS 2185 (Part 1) : 2005 reference, naming the clauses for the tests you select, is added automatically.</div>
+  </div>
+
+  <div class="card">
+    <h2>4. Block Details</h2>
+    <div class="row">
+      <div class="field">
+        <label for="blockGrade">Grade</label>
+        <select id="blockGrade">
+          <option value="">Not known</option>
+          <option value="4.0">C(4.0)</option>
+          <option value="5.0">C(5.0)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="nominalSize">Block Size (L × W × H)</label>
+        <input type="text" id="nominalSize" list="cbSizes" value="400 x 200 x 200 mm">
+        <datalist id="cbSizes">
+          <option value="400 x 100 x 200 mm"></option>
+          <option value="400 x 150 x 200 mm"></option>
+          <option value="400 x 200 x 200 mm"></option>
+          <option value="400 x 200 x 100 mm"></option>
+          <option value="500 x 200 x 200 mm"></option>
+          <option value="600 x 200 x 200 mm"></option>
+          <option value="300 x 200 x 200 mm"></option>
+          <option value="200 x 200 x 200 mm"></option>
+        </datalist>
+      </div>
+      <div class="field">
+        <label for="sizeBasis">The size given is</label>
+        <select id="sizeBasis">
+          <option value="nominal">Nominal (includes 10 mm joint)</option>
+          <option value="actual">Actual size of the block</option>
+        </select>
+      </div>
+    </div>
+    <div class="hint">Solid blocks are Grade C in IS 2185 (Part 1) : 2005 (Cl. 5.2, Table 2). If the grade is not known, the certificate states the highest grade the strength results satisfy. Under Cl. 4.2 the actual length and height are 10 mm less than the nominal, so 400 x 200 x 200 nominal is checked as 390 x 200 x 190. Choose "Actual" if the client gave the real block size.</div>
+    <div class="row" style="margin-top:10px;">
+      <div class="field">
+        <label for="sourceSupplier">Source / Supplier</label>
+        <input type="text" id="sourceSupplier" placeholder="e.g. name of the block unit">
+      </div>
+      <div class="field">
+        <label for="castingDate">Date of Casting</label>
+        <input type="date" id="castingDate">
+      </div>
+      <div class="field">
+        <label for="testingDate">Date of Testing *</label>
+        <input type="date" id="testingDate">
+      </div>
+      <div class="field">
+        <label for="receiptDate">Date of Receipt of Specimen</label>
+        <input type="date" id="receiptDate">
+      </div>
+    </div>
+    <div id="ageInfo" class="result-line">—</div>
+  </div>
+
+  <div class="card">
+    <h2>5. Choice of Tests (at least one required)</h2>
+    <div class="checkbox-row">
+      <label><input type="checkbox" id="testDimensions" checked> Visual Inspection &amp; Dimensions</label>
+      <label><input type="checkbox" id="testDensity" checked> Block Density</label>
+      <label><input type="checkbox" id="testCompressive" checked> Compressive Strength</label>
+      <label><input type="checkbox" id="testAbsorption" checked> Water Absorption</label>
+      <label><input type="checkbox" id="testShrinkage"> Drying Shrinkage</label>
+      <label><input type="checkbox" id="testMoisture"> Moisture Movement</label>
+    </div>
+    <div class="hint">Cl. 11.4: of the 20 blocks sampled, all 20 are checked for dimensions and visual defects, 3 go to density, 8 to compressive strength, 3 to water absorption, and 3 to drying shrinkage and then moisture movement. The last 3 are kept for a retest. The tables open with these numbers of rows. <strong>Rows left completely blank are ignored</strong>, so there is no need to delete them if fewer blocks were tested; the certificate then states how many were tested.</div>
+  </div>
+
+  <div class="card" id="dimensionsCard">
+    <h2>6A. Visual Inspection &amp; Dimensions (Cl. 4.2.3, 9.1, 9.2, Annex B)</h2>
+    <div class="row">
+      <div class="field">
+        <label for="declaredLength">Required Length (mm)</label>
+        <input type="number" step="any" id="declaredLength" placeholder="from Block Size">
+      </div>
+      <div class="field">
+        <label for="declaredWidth">Required Width (mm)</label>
+        <input type="number" step="any" id="declaredWidth" placeholder="from Block Size">
+      </div>
+      <div class="field">
+        <label for="declaredHeight">Required Height (mm)</label>
+        <input type="number" step="any" id="declaredHeight" placeholder="from Block Size">
+      </div>
+      <div class="field">
+        <label for="visualRemarks">Visual defects observed (optional, printed if filled)</label>
+        <input type="text" id="visualRemarks" placeholder="e.g. crack across face of block 4">
+      </div>
+    </div>
+    <div class="hint">Leave the three required sizes blank to take them from section 4. Use a steel scale with 1 mm divisions: length on the longitudinal centre line of each face, width across the top and bottom bearing surfaces at mid-length, height on both faces at mid-length. Enter each block's average. Tolerance: length ± 5 mm, width and height ± 3 mm. Tick "Visual defect" for cracks or other defects that affect placing or strength; minor chipping from delivery does not count. Not more than 2 of the 20 blocks may be out of tolerance and/or defective (Cl. 12.2).</div>
+    <table class="specimen">
+      <thead><tr><th>Sl No</th><th>Length (mm)</th><th>Width (mm)</th><th>Height (mm)</th><th>Visual defect</th><th>Check</th><th></th></tr></thead>
+      <tbody id="dimensionsBody"></tbody>
+    </table>
+    <div class="toolbar"><button type="button" class="secondary" id="addDimensionsBtn">+ Add block</button><span class="hint" id="dimensionsCountHint"></span></div>
+    <div id="dimensionsSummary" class="result-line">—</div>
+  </div>
+
+  <div class="card" id="densityCard">
+    <h2>6B. Block Density (Cl. 5.2, 9.3, Annex C)</h2>
+    <div class="hint">Dry the blocks to constant mass at about 100 °C and cool to room temperature. Measure to the nearest mm and weigh to the nearest 10 g. Density = mass / overall volume. Average of 3 blocks not less than 1800 kg/m³.</div>
+    <table class="specimen">
+      <thead><tr><th>Sl No</th><th>Length (mm)</th><th>Width (mm)</th><th>Height (mm)</th><th>Dry Mass (kg)</th><th>Density (kg/m³)</th><th>Average (kg/m³)</th><th></th></tr></thead>
+      <tbody id="densityBody"></tbody>
+    </table>
+    <div class="toolbar"><button type="button" class="secondary" id="addDensityBtn">+ Add specimen</button><span class="hint" id="densityCountHint"></span></div>
+    <div id="densitySummary" class="result-line">—</div>
+  </div>
+
+  <div class="card" id="compressiveCard">
+    <h2>6C. Compressive Strength (Cl. 9.4, Annex D)</h2>
+    <div class="hint">Test at 28 days, within 72 h of delivery to the lab, stored in normal room air until then. Cap the bearing faces with sulphur mixture or gypsum plaster and let the caps age at least 2 h. Load at any convenient rate up to half the expected maximum, then apply the rest uniformly in 1 to 2 minutes. Strength = max load / gross area. Report to 0.1 N/mm². Average of 8 blocks and lowest individual: C(4.0) needs 4.0 and 3.2; C(5.0) needs 5.0 and 4.0 N/mm² (Table 2).</div>
+    <div class="row" style="margin-top:8px;">
+      <div class="field">
+        <label for="capping">Capping used (optional, printed if filled)</label>
+        <input type="text" id="capping" list="cappingList" placeholder="e.g. Gypsum plaster">
+        <datalist id="cappingList"><option value="Gypsum plaster"></option><option value="Sulphur mixture"></option></datalist>
+      </div>
+    </div>
+    <table class="specimen">
+      <thead><tr><th>Sl No</th><th>Length (mm)</th><th>Width (mm)</th><th>Gross Area (sq.mm)</th><th>Max Load (kN)</th><th>Strength (N/mm²)</th><th>Mean (N/mm²)</th><th></th></tr></thead>
+      <tbody id="compressiveBody"></tbody>
+    </table>
+    <div class="toolbar"><button type="button" class="secondary" id="addCompressiveBtn">+ Add specimen</button><span class="hint" id="compressiveCountHint"></span></div>
+    <div id="compressiveSummary" class="result-line">—</div>
+  </div>
+
+  <div class="card" id="absorptionCard">
+    <h2>6D. Water Absorption (Cl. 9.5, Annex E)</h2>
+    <div class="hint">Immerse for 24 h at room temperature, drain for 1 minute, wipe off surface water and weigh (wet). Then dry at 100 to 115 °C for at least 24 h, until two weighings 2 h apart differ by not more than 0.2 %, and weigh (dry). Average of 3 blocks not more than 10 % by mass.</div>
+    <table class="specimen">
+      <thead><tr><th>Sl No</th><th>Wet Weight (kg)</th><th>Dry Weight (kg)</th><th>Absorption (%)</th><th>Mean Absorption (%)</th><th></th></tr></thead>
+      <tbody id="absorptionBody"></tbody>
+    </table>
+    <div class="toolbar"><button type="button" class="secondary" id="addAbsorptionBtn">+ Add specimen</button><span class="hint" id="absorptionCountHint"></span></div>
+    <div id="absorptionSummary" class="result-line">—</div>
+  </div>
+
+  <div class="card" id="shrinkageCard">
+    <h2>6E. Drying Shrinkage (Cl. 9.6, 12.4, Annex F)</h2>
+    <div class="hint">Cut one specimen per block (at least 150 mm long, about 75 × 75 mm). Immerse for 4 days at 27 ± 2 °C and take the wet reading. Dry at 50 ± 1 °C and about 17 % humidity, cool, and repeat until the length is constant, then take the dry reading. Readings are gauge readings against the Invar rod, to 0.0025 mm; a longer specimen must give a larger reading. Shrinkage = (wet − dry) / dry length × 100. Every specimen must be within 0.06 %. If any fails, test the 3 reserve blocks, add them here and tick "Retest"; all of them must then pass.</div>
+    <table class="specimen">
+      <thead><tr><th>Sl No</th><th>Wet Reading (mm)</th><th>Dry Reading (mm)</th><th>Dry Length (mm)</th><th>Retest</th><th>Shrinkage (%)</th><th>Average (%)</th><th></th></tr></thead>
+      <tbody id="shrinkageBody"></tbody>
+    </table>
+    <div class="toolbar"><button type="button" class="secondary" id="addShrinkageBtn">+ Add specimen</button><span class="hint" id="shrinkageCountHint"></span></div>
+    <div id="shrinkageSummary" class="result-line">—</div>
+  </div>
+
+  <div class="card" id="moistureCard">
+    <h2>6F. Moisture Movement (Cl. 9.7, 12.4, Annex G)</h2>
+    <div class="hint">Use the same specimens after the drying shrinkage test. The dry reading is the final reading of that test. Immerse again for 4 days at 27 ± 2 °C and take the wet reading. Moisture movement = (wet − dry) / dry length × 100. Every specimen must be within 0.09 %. The retest rule is the same as for drying shrinkage.</div>
+    <table class="specimen">
+      <thead><tr><th>Sl No</th><th>Dry Reading (mm)</th><th>Wet Reading (mm)</th><th>Dry Length (mm)</th><th>Retest</th><th>Movement (%)</th><th>Average (%)</th><th></th></tr></thead>
+      <tbody id="moistureBody"></tbody>
+    </table>
+    <div class="toolbar"><button type="button" class="secondary" id="addMoistureBtn">+ Add specimen</button><span class="hint" id="moistureCountHint"></span></div>
+    <div id="moistureSummary" class="result-line">—</div>
+  </div>
+
+  <div class="card">
+    <h2>7. Signatories</h2>
+    <p class="hint">Column headings ("Test performed by" / "Investigators" / "HoD") are fixed; names are pulled from the "Names" tab in your sheet. Pick "Other" on any dropdown to type a name not yet in the sheet. Use "+ Add name" to add more than one name under "Test performed by" or "Investigators".</p>
+    <div id="signatoryFields"><!-- filled by JS --></div>
+  </div>
+
+  <div class="card">
+    <h2>8. Generate</h2>
+    <div id="editBanner"></div>
+    <div class="toolbar">
+      <button id="generateBtn">Generate Report (.docx)</button>
+      <button type="button" class="secondary" id="addToBatchBtn">+ Add to batch</button>
+      <button type="button" class="secondary" id="cancelEditBtn" style="display:none;">Cancel edit</button>
+      <button type="button" class="secondary" id="newReportBtn" style="display:none;">Start New Report</button>
+    </div>
+    <div class="hint" style="margin-top:6px;">For a single report, use "Generate Report". For several sets of blocks, fill in one set and click "+ Add to batch". The report no. then moves up by one and the specimen readings clear, ready for the next set. You can also bulk-import sets under Advanced.</div>
+    <div id="statusMsg"></div>
+  </div>
+
+  <div class="card" id="batchCard">
+    <h2>9. Batch — several reports in one Word file</h2>
+    <div id="batchEmpty">No reports in the batch yet.</div>
+    <table class="batch" id="batchTable" style="display:none;">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Report No. / Page</th>
+          <th>Addressee</th>
+          <th>Work / Grade / Size</th>
+          <th>Casting → Testing</th>
+          <th>Tests (blocks)</th>
+          <th>Mean strength (N/mm²)</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="batchBody"></tbody>
+    </table>
+    <div class="toolbar">
+      <button type="button" id="generateBatchBtn" disabled>Generate batch (.docx)</button>
+      <button type="button" class="secondary" id="renumberBatchBtn" disabled>Renumber from first</button>
+      <button type="button" class="secondary" id="clearBatchBtn" disabled>Clear batch</button>
+    </div>
+    <div class="hint" style="margin-top:6px;">All batch reports go into one .docx, and each report starts on a new page. Every report is logged to the sheet separately. The batch is saved in this browser, so reloading the page won't lose it.</div>
+    <div id="batchStatus"></div>
+  </div>
+
+  <div class="advanced-toggle-row">
+    <button type="button" id="advancedToggleBtn" class="advanced-toggle-btn">+ Advanced</button>
+  </div>
+
+  <div id="advancedSection" class="advanced-section" style="display:none;">
+
+    <div class="card">
+      <h2>Auto-fill from Engineer Letter (optional, LLM-assisted)</h2>
+      <p class="hint">If you have a letter from the Assistant Engineer as a PDF: copy the prompt below, paste it into an LLM chat along with the PDF attached, then paste the JSON it returns here.</p>
+      <div class="toolbar"><button type="button" class="secondary" id="copyPromptBtn">Copy extraction prompt</button></div>
+      <div class="row" style="margin-top:10px;">
+        <div class="field" style="flex:1 1 100%;">
+          <label for="llmJsonInput">Paste returned JSON here</label>
+          <textarea id="llmJsonInput" style="min-height:100px;" placeholder='{ "workDescription": "...", "blockGrade": "...", ... }'></textarea>
+        </div>
+      </div>
+      <div class="toolbar"><button type="button" id="applyJsonBtn">Apply JSON to form</button></div>
+      <div id="jsonApplyStatus" class="hint"></div>
+    </div>
+
+    <div class="card">
+      <h2>Auto-fill Specimen Tables from Log Book Photo (LLM-assisted)</h2>
+      <p class="hint">For <strong>one</strong> report. Copy the prompt, paste it into an LLM chat with photo(s) of the log book page(s), then paste the JSON it returns here. The prompt is built from the tests ticked in section 5, so set the ticks <strong>before</strong> copying.</p>
+      <div id="specimenPromptScope" class="prompt-scope"></div>
+      <div class="toolbar"><button type="button" class="secondary" id="copySpecimenPromptBtn">Copy extraction prompt</button></div>
+      <div class="row" style="margin-top:10px;">
+        <div class="field" style="flex:1 1 100%;">
+          <label for="specimenJsonInput">Paste returned JSON here</label>
+          <textarea id="specimenJsonInput" style="min-height:100px;" placeholder='{ "dimensions": [...], "density": [...], "compressive": [...], "absorption": [...] }'></textarea>
+        </div>
+      </div>
+      <div class="toolbar"><button type="button" id="applySpecimenJsonBtn">Apply JSON to specimen tables</button></div>
+      <div id="specimenJsonApplyStatus" class="hint"></div>
+    </div>
+
+    <div class="card">
+      <h2>Bulk-import Multiple Sets into the Batch (LLM-assisted)</h2>
+      <p class="hint">Copy the prompt and paste it into an LLM chat. Attach the log book photo(s), plus the engineer letter(s) if you have them. Then paste the JSON it returns here. Each set becomes one report in the batch.
+        <br><b>Before copying:</b> tick every test that any of the sets needs in section 5. A ticked test with no data for a set is left out of that set's report.
+        <br><b>Before applying:</b> fill in section 1 (starting Report No., month/year, date), section 2 (default addressee) and section 7 (signatories). Imported sets inherit these values. They also inherit any reference, grade, size or date that the JSON leaves as null. Report numbers count up from the Report No. in section 1, or from the last item already in the batch.</p>
+      <div id="bulkPromptScope" class="prompt-scope"></div>
+      <div class="toolbar"><button type="button" class="secondary" id="copyBulkPromptBtn">Copy bulk extraction prompt</button></div>
+      <div class="row" style="margin-top:10px;">
+        <div class="field" style="flex:1 1 100%;">
+          <label for="bulkJsonInput">Paste returned JSON here</label>
+          <textarea id="bulkJsonInput" style="min-height:120px;" placeholder='{ "reports": [ { "pageNumber": "12", "blockGrade": "4.0", "testingDate": "2026-11-29", "compressive": [ { "length": 390, "width": 200, "maxLoad": 390 } ] } ] }'></textarea>
+        </div>
+      </div>
+      <div class="toolbar"><button type="button" id="applyBulkJsonBtn">Add sets to batch</button></div>
+      <div id="bulkJsonApplyStatus" class="hint"></div>
+    </div>
+
+    <div class="card">
+      <h2>Load a Previous Report</h2>
+      <p class="hint">Search by Report No. or Page Number to pull a past report of this same type back into this form (from the JSON snapshot saved alongside the report log). Review everything before regenerating — this overwrites what's currently in the form.</p>
+      <div class="row">
+        <div class="field">
+          <label for="backupSearchInput">Search Report No. / Page No.</label>
+          <input type="text" id="backupSearchInput" placeholder="e.g. CON/CE/SCL/003032026 or 12-A">
+        </div>
+        <div class="field narrow" style="justify-content:flex-end;">
+          <button type="button" id="backupSearchBtn">Search</button>
+        </div>
+      </div>
+      <div id="backupResults"></div>
+      <div id="backupApplyStatus" class="hint"></div>
+    </div>
+
+
+  </div>
+</div>
+
+  <footer class="site-footer">
+    <p>Developed by Dept. of Civil Engineering, Amal Jyothi College of Engineering.</p>
+    <p>For queries, contact Mr. Bennet Jose Mathew.</p>
+    <p id="footerReportCount"></p>
+  </footer>
+
+
+
+<script>
+/* =========================================================================
+   Page identity — must be set before the shared script include below
+   ========================================================================= */
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzKj68-aD6FZQfuBHSHKGQ1U_jB7idm7iR6VtQww7w74PzS--tAuSGCfl6ylbt2d6Yb/exec';
+const REPORT_TYPE = 'Solid Block';
+const MIN_SPECIMENS = 1;
+const MAX_SPECIMENS = 20;
+
+/* =========================================================================
+   Shared state
+   ========================================================================= */
+let CONFIG = {
+  ReportPrefix: 'CON/CE/SCL/',
+};
+// Signatory column labels are fixed (not sourced from the remote Config sheet,
+// which may still have old-scheme role labels from before the 3-column layout).
+const SIG_LABELS = { col1: 'Test performed by', col2: 'Investigators', hod: 'HoD' };
+let NAMES = { general: [], testPerformedBy: [], hod: [] };
+let selectedAddress = null; // { addressId, address }
+let configLoaded = false;
+
+/* =========================================================================
+   Small utilities
+   ========================================================================= */
+function debounce(fn, ms){
+  let t;
+  return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
+}
+
+function escapeHtml(str){
+  // Uses \u003c / \u003e instead of literal < > characters in this source —
+  // literal angle brackets here have been known to get mangled into the text
+  // "&lt;"/"&gt;" if this file is ever copied from a rendered HTML view
+  // instead of raw/plain text, which breaks this regex silently.
+  var lt = '\u003c', gt = '\u003e';
+  var map = { '&': '&amp;', '"': '&quot;', "'": '&#39;' };
+  map[lt] = '&lt;';
+  map[gt] = '&gt;';
+  var pattern = new RegExp('[&' + lt + gt + '"\']', 'g');
+  return String(str).replace(pattern, function(c){ return map[c]; });
+}
+
+function fmtDate(isoStr){
+  if (!isoStr) return null;
+  const [y, m, d] = isoStr.split('-');
+  return `${d}/${m}/${y}`;
+}
+
+function orNotSpecified(val){
+  return (val && val.toString().trim()) ? val.toString().trim() : 'Not Specified';
+}
+
+function normalizeDateStr(v){
+  if (v === null || v === undefined) return null;
+  const s = v.toString().trim();
+  if (!s) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s; // already ISO
+  const m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/); // DD/MM/YYYY or DD-MM-YYYY
+  if (m) {
+    const [, d, mo, y] = m;
+    return `${y}-${mo.padStart(2, '0')}-${d.padStart(2, '0')}`;
+  }
+  return null; // unrecognized — caller should flag it and leave the field untouched
+}
+
+function fallbackCopy(text, onDone){
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try {
+    document.execCommand('copy');
+    onDone();
+  } catch (e) {
+    alert('Could not copy automatically. Here is the text to copy manually:\n\n' + text);
+  }
+  document.body.removeChild(ta);
+}
+
+function copyToClipboard(text, onDone){
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(onDone).catch(() => fallbackCopy(text, onDone));
+  } else {
+    fallbackCopy(text, onDone);
+  }
+}
+
+function downloadBlob(blob, filename){
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+function sanitizeForFilename(s){
+  return (s || '').replace(/[\\/:*?"<>|]/g, '_');
+}
+
+/* =========================================================================
+   Report number & date
+   ========================================================================= */
+function populateMonthYear(){
+  const monthSel = document.getElementById('reportMonth');
+  const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const today = new Date();
+  monthNames.forEach((name, idx) => {
+    const opt = document.createElement('option');
+    opt.value = String(idx + 1).padStart(2, '0');
+    opt.textContent = `${opt.value} — ${name}`;
+    monthSel.appendChild(opt);
+  });
+  monthSel.value = String(today.getMonth() + 1).padStart(2, '0');
+  document.getElementById('reportYear').value = today.getFullYear();
+  document.getElementById('reportDate').value = today.toISOString().slice(0, 10);
+}
+
+function composeReportNo(numRaw, month, year){
+  const prefix = CONFIG.ReportPrefix || '';
+  const numPadded = String(numRaw || '').trim().padStart(3, '0').slice(-3);
+  return `${prefix}${numPadded}${month || ''}${String(year || '').trim()}`;
+}
+
+function composedReportNumber(){
+  return composeReportNo(
+    document.getElementById('reportNum').value,
+    document.getElementById('reportMonth').value,
+    document.getElementById('reportYear').value
+  );
+}
+
+function snapReportNo(snap){
+  return composeReportNo(snap.reportNum, snap.reportMonth, snap.reportYear);
+}
+
+function updateReportNumberPreview(){
+  const numRaw = document.getElementById('reportNum').value.trim();
+  const month = document.getElementById('reportMonth').value;
+  const year = document.getElementById('reportYear').value.trim();
+  const preview = document.getElementById('reportNumPreview');
+  if (!preview) return;
+  if (!numRaw || !month || !year || year.length !== 4) {
+    preview.textContent = '—';
+    return;
+  }
+  preview.textContent = composedReportNumber();
+}
+
+/* =========================================================================
+   Config/Names/last-submitted/count — one combined ?action=init request
+   ========================================================================= */
+async function loadConfig(){
+  const statusEl = document.getElementById('configStatus');
+  if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.indexOf('PASTE_YOUR') !== -1) {
+    statusEl.textContent = 'Apps Script URL not set. Edit APPS_SCRIPT_URL near the top of this file. Using built-in defaults for now.';
+    statusEl.classList.add('bad');
+    renderSignatoryFields();
+    return;
+  }
+  try {
+    const res = await fetch(`${APPS_SCRIPT_URL}?action=init&type=${encodeURIComponent(REPORT_TYPE)}`);
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || 'Unknown error loading init data');
+
+    CONFIG = Object.assign({}, CONFIG, data.config);
+    NAMES = {
+      general: (data.names && data.names.general) || [],
+      testPerformedBy: (data.names && data.names.testPerformedBy) || [],
+      hod: (data.names && data.names.hod) || []
+    };
+    configLoaded = true;
+
+    const picked = captureSigValues();
+    renderSignatoryFields([...picked.col1, ...picked.col2, picked.hod].some(Boolean) ? picked : undefined);
+    updateReportNumberPreview();
+    renderLastSubmittedInfo(data.lastReport);
+    renderFooterReportCount(data.reportCount);
+
+    statusEl.textContent = `Configuration loaded. Prefix "${CONFIG.ReportPrefix}". Names: ${NAMES.general.length} general, ${NAMES.testPerformedBy.length} test-performed-by, ${NAMES.hod.length} HoD.`;
+    statusEl.classList.remove('bad');
+  } catch (err) {
+    statusEl.textContent = `Could not reach Apps Script backend (${err.message}). Using built-in defaults — you can still generate a report, but check the prefix/role labels are correct before relying on them.`;
+    statusEl.classList.add('bad');
+  }
+}
+
+function renderLastSubmittedInfo(lastReport){
+  const el = document.getElementById('lastSubmittedInfo');
+  if (!el) return;
+  if (!lastReport || !lastReport.reportNo) {
+    el.textContent = `No ${REPORT_TYPE} reports submitted yet.`;
+    return;
+  }
+  el.textContent = `Last submitted (${REPORT_TYPE}) — Page No: ${lastReport.pageNumber || '—'} · Report No: ${lastReport.reportNo} · Investigator 1: ${lastReport.investigator1 || '—'}`;
+}
+
+function renderFooterReportCount(count){
+  const el = document.getElementById('footerReportCount');
+  if (!el) return;
+  if (count === undefined || count === null) {
+    el.textContent = '';
+    return;
+  }
+  el.textContent = `${count} report${count === 1 ? '' : 's'} generated so far (all test types).`;
+}
+
+/* =========================================================================
+   Signatories — 3 columns: "Test performed by" and "Investigators" each
+   support multiple names (use "+ Add name" / the "✕" button); HoD is a
+   single name. Names for each column come from the Names pools loaded
+   from Config. Column labels are fixed via SIG_LABELS (not read from the
+   remote Config sheet — see note above CONFIG).
+   ========================================================================= */
+let sigNameCounts = { 1: 2, 2: 2 }; // picker rows currently shown for col 1 / col 2 (HoD is always exactly 1)
+
+function namesForCol(col){
+  if (col === 1) return NAMES.testPerformedBy;
+  if (col === 'hod') return NAMES.hod;
+  return NAMES.general; // col 2 (Investigators) shares the general Name pool
+}
+
+function sigFieldIds(col, idx){
+  if (col === 'hod') return { sel: 'sigSelectHod', wrap: 'sigOtherWrapHod', other: 'sigOtherHod' };
+  return { sel: `sigSelect${col}_${idx}`, wrap: `sigOtherWrap${col}_${idx}`, other: `sigOther${col}_${idx}` };
+}
+
+function sigPickerHtml(col, idx, sourceNames){
+  const ids = sigFieldIds(col, idx);
+  const showRemove = (col !== 'hod') && idx > 0;
+  return `
+    <div class="sig-name-row">
+      <div class="field">
+        <select id="${ids.sel}">
+          <option value="">-- Select --</option>
+          ${sourceNames.map(name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('')}
+          <option value="__other__">Other (type manually)</option>
+        </select>
+      </div>
+      <div class="field other-name" id="${ids.wrap}" style="display:none;">
+        <input type="text" id="${ids.other}" placeholder="Type name">
+      </div>
+      ${showRemove ? `<button type="button" class="remove-name-btn" data-col="${col}" data-idx="${idx}" title="Remove this name">✕</button>` : ''}
+    </div>
+  `;
+}
+
+function wireSigPicker(col, idx){
+  const ids = sigFieldIds(col, idx);
+  const select = document.getElementById(ids.sel);
+  if (!select) return;
+  select.addEventListener('change', (e) => {
+    document.getElementById(ids.wrap).style.display = (e.target.value === '__other__') ? 'flex' : 'none';
+  });
+}
+
+function readSigPickerValue(col, idx){
+  const ids = sigFieldIds(col, idx);
+  const select = document.getElementById(ids.sel);
+  if (!select) return '';
+  if (select.value === '__other__') {
+    const other = document.getElementById(ids.other);
+    return other ? other.value.trim() : '';
+  }
+  return select.value.trim();
+}
+
+function setSigPickerValue(col, idx, value){
+  const ids = sigFieldIds(col, idx);
+  const select = document.getElementById(ids.sel);
+  if (!select || !value) return;
+  const hasOption = Array.from(select.options).some(o => o.value === value);
+  const wrap = document.getElementById(ids.wrap);
+  if (hasOption) {
+    select.value = value;
+    if (wrap) wrap.style.display = 'none';
+  } else {
+    select.value = '__other__';
+    if (wrap) wrap.style.display = 'flex';
+    const other = document.getElementById(ids.other);
+    if (other) other.value = value;
+  }
+}
+
+function captureSigValues(){
+  const col1 = [];
+  for (let idx = 0; idx < sigNameCounts[1]; idx++) col1.push(readSigPickerValue(1, idx));
+  const col2 = [];
+  for (let idx = 0; idx < sigNameCounts[2]; idx++) col2.push(readSigPickerValue(2, idx));
+  return { col1, col2, hod: readSigPickerValue('hod', 0) };
+}
+
+function renderSignatoryFields(prevValues){
+  const container = document.getElementById('signatoryFields');
+  if (!container) return;
+  const label1 = SIG_LABELS.col1;
+  const label2 = SIG_LABELS.col2;
+  const label3 = SIG_LABELS.hod;
+
+  let col1Rows = '';
+  for (let idx = 0; idx < sigNameCounts[1]; idx++) col1Rows += sigPickerHtml(1, idx, namesForCol(1));
+  let col2Rows = '';
+  for (let idx = 0; idx < sigNameCounts[2]; idx++) col2Rows += sigPickerHtml(2, idx, namesForCol(2));
+  const hodRow = sigPickerHtml('hod', 0, namesForCol('hod'));
+
+  container.innerHTML = `
+    <div class="sig-cols">
+      <div class="sig-col">
+        <label>${escapeHtml(label1)} *</label>
+        <div id="sigRows1">${col1Rows}</div>
+        <button type="button" class="add-name-btn" data-col="1">+ Add name</button>
+      </div>
+      <div class="sig-col">
+        <label>${escapeHtml(label2)}</label>
+        <div id="sigRows2">${col2Rows}</div>
+        <button type="button" class="add-name-btn" data-col="2">+ Add name</button>
+      </div>
+      <div class="sig-col">
+        <label>${escapeHtml(label3)}</label>
+        <div id="sigRowsHod">${hodRow}</div>
+      </div>
+    </div>
+  `;
+
+  for (let idx = 0; idx < sigNameCounts[1]; idx++) wireSigPicker(1, idx);
+  for (let idx = 0; idx < sigNameCounts[2]; idx++) wireSigPicker(2, idx);
+  wireSigPicker('hod', 0);
+
+  container.querySelectorAll('.add-name-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const col = Number(btn.getAttribute('data-col'));
+      const vals = captureSigValues();
+      sigNameCounts[col]++;
+      renderSignatoryFields(vals);
+    });
+  });
+  container.querySelectorAll('.remove-name-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const col = Number(btn.getAttribute('data-col'));
+      const idx = Number(btn.getAttribute('data-idx'));
+      const vals = captureSigValues();
+      (col === 1 ? vals.col1 : vals.col2).splice(idx, 1);
+      sigNameCounts[col]--;
+      renderSignatoryFields(vals);
+    });
+  });
+
+  if (prevValues) {
+    prevValues.col1.forEach((v, idx) => setSigPickerValue(1, idx, v));
+    prevValues.col2.forEach((v, idx) => setSigPickerValue(2, idx, v));
+    setSigPickerValue('hod', 0, prevValues.hod);
+  } else {
+    // auto-fill when a pool has exactly one name
+    if (namesForCol(1).length === 1) setSigPickerValue(1, 0, namesForCol(1)[0]);
+    if (namesForCol('hod').length === 1) setSigPickerValue('hod', 0, namesForCol('hod')[0]);
+  }
+}
+
+function getSignatoryNamesBySlot(){
+  // { testPerformedBy: [...], investigators: [...], hod: name or '' } — used for
+  // ReportLog columns (name only, no role) and snapshots.
+  const vals = captureSigValues();
+  return {
+    testPerformedBy: vals.col1.filter(Boolean),
+    investigators: vals.col2.filter(Boolean),
+    hod: vals.hod
+  };
+}
+
+/* =========================================================================
+   Address widget
+   ========================================================================= */
+async function onAddressSearch(){
+  const q = document.getElementById('addressSearch').value.trim();
+  const resultsEl = document.getElementById('addressResults');
+  if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.indexOf('PASTE_YOUR') !== -1) {
+    resultsEl.innerHTML = '<div class="addr-option">Apps Script URL not configured.</div>';
+    resultsEl.style.display = 'block';
+    return;
+  }
+  try {
+    const res = await fetch(`${APPS_SCRIPT_URL}?action=search&q=${encodeURIComponent(q)}`);
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || 'Search failed');
+    renderAddressResults(data.results);
+  } catch (err) {
+    resultsEl.innerHTML = `<div class="addr-option">Search error: ${escapeHtml(err.message)}</div>`;
+    resultsEl.style.display = 'block';
+  }
+}
+
+function renderAddressResults(results){
+  const resultsEl = document.getElementById('addressResults');
+  if (!results.length) {
+    resultsEl.innerHTML = '<div class="addr-option">No matches. Try "+ Add new address" below.</div>';
+    resultsEl.style.display = 'block';
+    return;
+  }
+  resultsEl.innerHTML = results.map(r => `
+    <div class="addr-option" data-id="${escapeHtml(r.addressId)}" data-address="${escapeHtml(r.address)}">
+      <span class="id">${escapeHtml(r.addressId)}</span>${escapeHtml(r.address)}
+    </div>
+  `).join('');
+  resultsEl.style.display = 'block';
+  resultsEl.querySelectorAll('.addr-option[data-id]').forEach(el => {
+    el.addEventListener('click', () => {
+      selectAddress({ addressId: el.getAttribute('data-id'), address: el.getAttribute('data-address') });
+      resultsEl.style.display = 'none';
+    });
+  });
+}
+
+function selectAddress(addr){
+  selectedAddress = addr;
+  document.getElementById('addressSearch').value = '';
+  const box = document.getElementById('selectedAddress');
+  box.style.display = 'block';
+  box.innerHTML = `<button type="button" onclick="clearSelectedAddress()">✕ change</button>${escapeHtml(addr.address)}`;
+}
+
+function clearSelectedAddress(){
+  selectedAddress = null;
+  document.getElementById('selectedAddress').style.display = 'none';
+}
+window.clearSelectedAddress = clearSelectedAddress;
+
+async function onSaveNewAddress(){
+  const text = document.getElementById('newAddressText').value.trim();
+  const shortId = document.getElementById('newAddressShort').value.trim();
+  if (!text) { alert('Enter an address first.'); return; }
+  if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.indexOf('PASTE_YOUR') !== -1) {
+    alert('Apps Script URL not configured — cannot save to the sheet.');
+    return;
+  }
+  const btn = document.getElementById('saveAddressBtn');
+  btn.disabled = true;
+  btn.textContent = 'Saving…';
+  try {
+    const res = await fetch(`${APPS_SCRIPT_URL}?action=addAddress`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // avoids a CORS preflight
+      body: JSON.stringify({ address: text, addressId: shortId })
+    });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || 'Save failed');
+    selectAddress({ addressId: data.addressId, address: data.address });
+    document.getElementById('addAddressForm').style.display = 'none';
+    document.getElementById('newAddressText').value = '';
+    document.getElementById('newAddressShort').value = '';
+  } catch (err) {
+    alert(`Could not save address: ${err.message}`);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Save & use';
+  }
+}
+
+/* =========================================================================
+   Advanced section toggle (hidden by default on every page)
+   ========================================================================= */
+function toggleAdvancedSection(){
+  const section = document.getElementById('advancedSection');
+  const btn = document.getElementById('advancedToggleBtn');
+  const isHidden = section.style.display === 'none';
+  section.style.display = isHidden ? 'block' : 'none';
+  btn.textContent = isHidden ? '\u2212 Advanced' : '+ Advanced';
+}
+
+/* =========================================================================
+   Generic specimen-table controller — used for each of
+   the six test tables
+   ========================================================================= */
+function createSpecimenTable(opts){
+  const min = opts.min || 1;
+  const max = opts.max || 20;
+  const body = document.getElementById(opts.bodyId);
+  const addBtn = opts.addBtnId ? document.getElementById(opts.addBtnId) : null;
+  const hintEl = opts.countHintId ? document.getElementById(opts.countHintId) : null;
+
+  function renumber(){
+    Array.from(body.querySelectorAll('tr')).forEach((row, i) => {
+      const slno = row.querySelector('.slno');
+      if (slno) slno.textContent = i + 1;
+    });
+  }
+
+  function updateControls(){
+    const count = body.querySelectorAll('tr').length;
+    if (addBtn) addBtn.disabled = count >= max;
+    if (hintEl) hintEl.textContent = `${count} row${count === 1 ? '' : 's'} (min ${min}, max ${max})`;
+    body.querySelectorAll('.remove-specimen-btn').forEach(btn => { btn.disabled = count <= min; });
+  }
+
+  function makeRow(rowNumber){
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td class="slno"></td>${opts.buildRowCells(rowNumber)}<td><button type="button" class="secondary remove-specimen-btn" title="Remove row">\u2715</button></td>`;
+    tr.querySelector('.remove-specimen-btn').addEventListener('click', () => removeRow(tr));
+    return tr;
+  }
+
+  function addRow(){
+    const count = body.querySelectorAll('tr').length;
+    if (count >= max) return;
+    body.appendChild(makeRow(count + 1));
+    renumber();
+    updateControls();
+    if (opts.onChange) opts.onChange();
+  }
+
+  function removeRow(tr){
+    const count = body.querySelectorAll('tr').length;
+    if (count <= min) return;
+    tr.remove();
+    renumber();
+    updateControls();
+    if (opts.onChange) opts.onChange();
+  }
+
+  function setCount(n){
+    const clamped = Math.max(min, Math.min(max, n));
+    while (body.querySelectorAll('tr').length < clamped) addRow();
+    while (body.querySelectorAll('tr').length > clamped) {
+      const rows = body.querySelectorAll('tr');
+      removeRow(rows[rows.length - 1]);
+    }
+    return clamped;
+  }
+
+  function rebuild(initialCount){
+    body.innerHTML = '';
+    const n = initialCount || min;
+    for (let i = 0; i < n; i++) body.appendChild(makeRow(i + 1));
+    renumber();
+    updateControls();
+    if (opts.onChange) opts.onChange();
+  }
+
+  function rows(){ return Array.from(body.querySelectorAll('tr')); }
+
+  if (addBtn) addBtn.addEventListener('click', addRow);
+
+  return { addRow, removeRow, setCount, rebuild, rows, renumber, updateControls };
+}
+
+/* =========================================================================
+   Form snapshot — common fields. Pages implement collectPageSnapshot() /
+   applyPageSnapshot(snapshot) for whatever's specific to that report type.
+   ========================================================================= */
+function collectFormSnapshot(){
+  const common = {
+    reportNum: document.getElementById('reportNum').value,
+    reportMonth: document.getElementById('reportMonth').value,
+    reportYear: document.getElementById('reportYear').value,
+    reportDate: document.getElementById('reportDate').value,
+    pageNumber: document.getElementById('pageNumber').value,
+    selectedAddress: selectedAddress ? { addressId: selectedAddress.addressId, address: selectedAddress.address } : null,
+    signatories: getSignatoryNamesBySlot()
+  };
+  const pageSpecific = (typeof collectPageSnapshot === 'function') ? collectPageSnapshot() : {};
+  return Object.assign({}, common, pageSpecific);
+}
+
+function applyFormSnapshot(snapshot){
+  if (!snapshot) return;
+  const setVal = (id, val) => { const el = document.getElementById(id); if (el && val !== undefined && val !== null) el.value = val; };
+
+  setVal('reportNum', snapshot.reportNum);
+  setVal('reportMonth', snapshot.reportMonth);
+  setVal('reportYear', snapshot.reportYear);
+  setVal('reportDate', snapshot.reportDate);
+  setVal('pageNumber', snapshot.pageNumber);
+  updateReportNumberPreview();
+
+  if (snapshot.selectedAddress) {
+    selectAddress(snapshot.selectedAddress); // stored verbatim, independent of later Addresses-sheet edits
+  }
+
+  if (snapshot.signatories) {
+    const s = snapshot.signatories;
+    let col1, col2, hod;
+    if (s.testPerformedBy || s.investigators || s.hod) {
+      // current (3-column) format
+      col1 = s.testPerformedBy || [];
+      col2 = s.investigators || [];
+      hod = s.hod || '';
+    } else {
+      // legacy format saved before the 3-column layout
+      // (slot1: Test performed by, slot2/slot3: Investigator 1/2, slot4: HoD)
+      col1 = s.slot1 ? [s.slot1] : [];
+      col2 = [s.slot2, s.slot3].filter(Boolean);
+      hod = s.slot4 || '';
+    }
+    sigNameCounts[1] = Math.max(col1.length, 1);
+    sigNameCounts[2] = Math.max(col2.length, 1);
+    renderSignatoryFields({ col1: col1.length ? col1 : [''], col2: col2.length ? col2 : [''], hod });
+  }
+
+  if (typeof applyPageSnapshot === 'function') applyPageSnapshot(snapshot);
+}
+
+/* =========================================================================
+   Load a Previous Report (search + apply), filtered to this page's REPORT_TYPE
+   ========================================================================= */
+function onBackupSearch(){
+  const q = document.getElementById('backupSearchInput').value.trim();
+  const resultsEl = document.getElementById('backupResults');
+  const statusEl = document.getElementById('backupApplyStatus');
+  statusEl.textContent = '';
+  statusEl.classList.remove('error');
+  if (!q) {
+    resultsEl.innerHTML = '';
+    statusEl.textContent = 'Type a report number or page number to search.';
+    return;
+  }
+  resultsEl.innerHTML = '<div class="hint">Searching…</div>';
+  fetch(`${APPS_SCRIPT_URL}?action=searchLog&q=${encodeURIComponent(q)}&type=${encodeURIComponent(REPORT_TYPE)}`)
+    .then(res => res.json())
+    .then(data => {
+      if (!data.ok) throw new Error(data.error || 'Search failed');
+      renderBackupResults(data.results);
+    })
+    .catch(err => {
+      resultsEl.innerHTML = '';
+      statusEl.textContent = `Search error: ${err.message}`;
+      statusEl.classList.add('error');
+    });
+}
+
+function renderBackupResults(results){
+  const resultsEl = document.getElementById('backupResults');
+  if (!results.length) {
+    resultsEl.innerHTML = `<div class="hint">No matching ${REPORT_TYPE} reports found.</div>`;
+    return;
+  }
+  resultsEl.innerHTML = results.map(r => `
+    <div class="backup-result" data-reportno="${escapeHtml(r.reportNo)}">
+      <strong>${escapeHtml(r.reportNo)}</strong> — Page ${escapeHtml(r.pageNumber || '—')} — ${escapeHtml(r.date || '—')}
+    </div>
+  `).join('');
+  resultsEl.querySelectorAll('.backup-result').forEach(el => {
+    el.addEventListener('click', () => onLoadBackup(el.getAttribute('data-reportno')));
+  });
+}
+
+function onLoadBackup(reportNo){
+  const statusEl = document.getElementById('backupApplyStatus');
+  statusEl.textContent = 'Loading…';
+  statusEl.classList.remove('error');
+  fetch(`${APPS_SCRIPT_URL}?action=getBackup&reportNo=${encodeURIComponent(reportNo)}`)
+    .then(res => res.json())
+    .then(data => {
+      if (!data.ok) throw new Error(data.error || 'Load failed');
+      if (!data.formDataJSON) throw new Error('No saved form data for this report (it may predate this feature).');
+      const snapshot = JSON.parse(data.formDataJSON);
+      applyFormSnapshot(snapshot);
+      statusEl.textContent = `Loaded ${reportNo} into the form. Review everything before regenerating.`;
+    })
+    .catch(err => {
+      statusEl.textContent = `Could not load: ${err.message}`;
+      statusEl.classList.add('error');
+    });
+}
+
+/* =========================================================================
+   Reset ("Start New Report") — common fields; pages implement
+   resetPageSpecificFields() for the rest.
+   ========================================================================= */
+function resetForm(){
+  const today = new Date();
+  document.getElementById('reportNum').value = '';
+  document.getElementById('reportMonth').value = String(today.getMonth() + 1).padStart(2, '0');
+  document.getElementById('reportYear').value = today.getFullYear();
+  document.getElementById('reportDate').value = today.toISOString().slice(0, 10);
+  document.getElementById('pageNumber').value = '';
+  updateReportNumberPreview();
+
+  clearSelectedAddress();
+  document.getElementById('addressSearch').value = '';
+  document.getElementById('addressResults').style.display = 'none';
+  document.getElementById('addAddressForm').style.display = 'none';
+  document.getElementById('newAddressText').value = '';
+  document.getElementById('newAddressShort').value = '';
+
+  renderSignatoryFields(); // re-applies auto-fill for any single-name slots
+
+  const clearIfPresent = (id) => { const el = document.getElementById(id); if (el) el.value = ''; };
+  clearIfPresent('backupSearchInput');
+  const backupResults = document.getElementById('backupResults');
+  if (backupResults) backupResults.innerHTML = '';
+  const backupStatus = document.getElementById('backupApplyStatus');
+  if (backupStatus) backupStatus.textContent = '';
+
+  document.getElementById('statusMsg').className = '';
+  document.getElementById('statusMsg').textContent = '';
+  const newReportBtn = document.getElementById('newReportBtn');
+  if (newReportBtn) newReportBtn.style.display = 'none';
+
+  if (typeof resetPageSpecificFields === 'function') resetPageSpecificFields();
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* =========================================================================
+   Generate + log — pages implement validateForm(), buildDocx(), and
+   getAvgStrengthForLog(); everything else here is generic.
+   ========================================================================= */
+async function onGenerate(){
+  const statusEl = document.getElementById('statusMsg');
+  statusEl.className = '';
+  statusEl.textContent = '';
+
+  const errors = (typeof validateForm === 'function') ? validateForm() : [];
+  if (typeof docx === 'undefined' || !docx.Packer) {
+    errors.push('The docx library failed to load from the CDN — check your internet connection, or that cdn.jsdelivr.net isn\'t blocked, then reload the page.');
+  }
+  if (errors.length) {
+    statusEl.className = 'error';
+    statusEl.innerHTML = errors.map(e => `\u2022 ${escapeHtml(e)}`).join('<br>');
+    return;
+  }
+
+  const btn = document.getElementById('generateBtn');
+  btn.disabled = true;
+  btn.textContent = 'Generating…';
+
+  try {
+    const blob = await buildDocx();
+    const reportNo = sanitizeForFilename(composedReportNumber());
+    const pageNum = sanitizeForFilename(document.getElementById('pageNumber').value.trim());
+    const filenameStem = pageNum ? `${pageNum}_${reportNo}` : reportNo;
+    downloadBlob(blob, `${filenameStem}.docx`);
+    statusEl.className = 'ok';
+    statusEl.textContent = 'Report generated and downloaded.';
+    const newReportBtn = document.getElementById('newReportBtn');
+    if (newReportBtn) newReportBtn.style.display = 'inline-block';
+
+    const sigForDisplay = getSignatoryNamesBySlot();
+    renderLastSubmittedInfo({
+      pageNumber: document.getElementById('pageNumber').value.trim(),
+      reportNo: composedReportNumber(),
+      investigator1: sigForDisplay.investigators[0] || ''
+    });
+    logReportToSheet(); // best-effort; never blocks or reverts the download above
+  } catch (err) {
+    statusEl.className = 'error';
+    statusEl.textContent = `Failed to generate report: ${err.message}`;
+    console.error(err);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Generate Report (.docx)';
+  }
+}
+
+async function logSnapshotToSheet(snap){
+  // Throws on failure — callers decide how to report it.
+  const sig = snap.signatories || { testPerformedBy: [], investigators: [], hod: '' };
+  const testPerformedBy = sig.testPerformedBy || [];
+  const investigators = sig.investigators || [];
+  const avgStrength = avgStrengthFromSnapshot(snap);
+  const payload = {
+    testType: REPORT_TYPE,
+    pageNumber: (snap.pageNumber || '').toString().trim(),
+    reportNo: snapReportNo(snap),
+    date: fmtDate(snap.reportDate),
+    addresseeId: snap.selectedAddress ? (snap.selectedAddress.addressId || '') : '',
+    avgStrength: (avgStrength !== null && avgStrength !== undefined && avgStrength !== '' && !isNaN(avgStrength)) ? Number(Number(avgStrength).toFixed(2)) : '',
+    testPerformedBy: testPerformedBy.join(', '),
+    investigator1: investigators[0] || '',
+    investigator2: investigators.slice(1).join(', '),
+    hod: sig.hod || '',
+    formDataJSON: JSON.stringify(snap)
+  };
+  const res = await fetch(`${APPS_SCRIPT_URL}?action=logReport`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(payload)
+  });
+  const data = await res.json();
+  if (!data.ok) throw new Error(data.error || 'Log failed');
+}
+
+async function logReportToSheet(){
+  const statusEl = document.getElementById('statusMsg');
+  try {
+    await logSnapshotToSheet(collectFormSnapshot());
+  } catch (err) {
+    statusEl.textContent += ` (Note: could not log this report to the sheet: ${err.message})`;
+  }
+}
+
+/* =========================================================================
+   Wiring shared by both pages — call from each page's own wireEvents()
+   ========================================================================= */
+function wireCommonEvents(){
+  document.getElementById('reportNum').addEventListener('input', updateReportNumberPreview);
+  document.getElementById('reportMonth').addEventListener('change', updateReportNumberPreview);
+  document.getElementById('reportYear').addEventListener('input', updateReportNumberPreview);
+
+  document.getElementById('addressSearch').addEventListener('input', debounce(onAddressSearch, 300));
+  document.getElementById('showAddAddressBtn').addEventListener('click', () => {
+    document.getElementById('addAddressForm').style.display = 'block';
+  });
+  document.getElementById('cancelAddAddressBtn').addEventListener('click', () => {
+    document.getElementById('addAddressForm').style.display = 'none';
+    document.getElementById('newAddressText').value = '';
+    document.getElementById('newAddressShort').value = '';
+  });
+  document.getElementById('saveAddressBtn').addEventListener('click', onSaveNewAddress);
+
+  const advancedToggleBtn = document.getElementById('advancedToggleBtn');
+  if (advancedToggleBtn) advancedToggleBtn.addEventListener('click', toggleAdvancedSection);
+
+  const backupSearchBtn = document.getElementById('backupSearchBtn');
+  if (backupSearchBtn) backupSearchBtn.addEventListener('click', onBackupSearch);
+  const backupSearchInput = document.getElementById('backupSearchInput');
+  if (backupSearchInput) {
+    backupSearchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); onBackupSearch(); }
+    });
+  }
+
+  document.getElementById('generateBtn').addEventListener('click', onGenerate);
+  const newReportBtn = document.getElementById('newReportBtn');
+  if (newReportBtn) newReportBtn.addEventListener('click', resetForm);
+
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('#addressSearchWrap')) {
+      document.getElementById('addressResults').style.display = 'none';
+    }
+  });
+}
+
+
+
+/* =========================================================================
+   Solid concrete block specific: IS 2185 (Part 1) : 2005
+   All results are calculated from a form snapshot, so the screen, a single
+   certificate and a batch certificate always use the same numbers.
+   ========================================================================= */
+const CB_GRADES = [                              // Table 2, solid load bearing unit
+  { value: '4.0', name: 'C(4.0)', avg: 4.0, indiv: 3.2 },
+  { value: '5.0', name: 'C(5.0)', avg: 5.0, indiv: 4.0 }
+];
+const DIM_TOL = { l: 5, w: 3, h: 3 };            // Cl. 4.2.3, mm
+const DIM_SAMPLE = 20;                           // Cl. 11.4.1
+const DIM_MAX_FAIL = 2;                          // Cl. 12.2, out of 20
+const JOINT = 10;                                // Cl. 4.2, mm (length and height only)
+const DENSITY_MIN = 1800;                        // Cl. 5.2, kg/m³
+const ABSORPTION_MAX = 10;                       // Cl. 9.5, %
+const SHRINKAGE_MAX = 0.06;                      // Cl. 9.6, %
+const MOISTURE_MAX = 0.09;                       // Cl. 9.7, %
+const TEST_AGE = 28;                             // Cl. 9.4, D-2.3, days
+
+// One entry per test. "fields" are the typed columns, "checks" the tick boxes,
+// "sample" the number of blocks in Cl. 11.4 (also the number of rows shown at start).
+const CB_TESTS = [
+  { key: 'dimensions', checkbox: 'testDimensions', name: 'Visual Inspection and Dimensions', short: 'Dim', on: true, sample: 20,
+    fields: ['l', 'w', 'h'], names: ['length', 'width', 'height'], checks: ['defect'], calc: ['check'] },
+  { key: 'density', checkbox: 'testDensity', name: 'Block Density', short: 'Den', on: true, sample: 3,
+    fields: ['l', 'w', 'h', 'mass'], names: ['length', 'width', 'height', 'dry mass'], checks: [], calc: ['res', 'mean'] },
+  { key: 'compressive', checkbox: 'testCompressive', name: 'Compressive Strength', short: 'Str', on: true, sample: 8,
+    fields: ['l', 'w', 'load'], names: ['length', 'width', 'max load'], checks: [], calc: ['res', 'mean'] },
+  { key: 'absorption', checkbox: 'testAbsorption', name: 'Water Absorption', short: 'Abs', on: true, sample: 3,
+    fields: ['wet', 'dry'], names: ['wet weight', 'dry weight'], checks: [], calc: ['res', 'mean'] },
+  { key: 'shrinkage', checkbox: 'testShrinkage', name: 'Drying Shrinkage', short: 'Shr', on: false, sample: 3,
+    fields: ['wetRead', 'dryRead', 'dryLen'], names: ['wet reading', 'dry reading', 'dry length'], checks: ['retest'], calc: ['res', 'mean'] },
+  { key: 'moisture', checkbox: 'testMoisture', name: 'Moisture Movement', short: 'Moi', on: false, sample: 3,
+    fields: ['dryRead', 'wetRead', 'dryLen'], names: ['dry reading', 'wet reading', 'dry length'], checks: ['retest'], calc: ['res', 'mean'] }
+];
+const TEST_BY_KEY = {};
+CB_TESTS.forEach(t => { TEST_BY_KEY[t.key] = t; });
+const TABLES = {};       // key -> createSpecimenTable() controller
+let tablesReady = false;
+
+/* ---- small numeric helpers ---- */
+function toNum(v){ return (v === null || v === undefined || String(v).trim() === '') ? NaN : Number(v); }
+function meanOf(values){ const v = values.filter(x => !isNaN(x)); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : NaN; }
+function roundTo(x, dp){ if (isNaN(x)) return NaN; const f = Math.pow(10, dp); return Math.sign(x) * Math.round(Math.abs(x) * f + 1e-7) / f; }
+function fx(x, dp){ return isNaN(x) ? '—' : roundTo(x, dp).toFixed(dp); }
+function setSummary(id, text, ok){
+  const el = document.getElementById(id);
+  el.textContent = text;
+  el.className = 'result-line' + (ok === false ? ' bad' : ok === true ? ' good' : '');
+}
+function daysBetween(a, b){
+  if (!a || !b) return NaN;
+  return Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86400000);
+}
+
+/* ---- specimen table rows ---- */
+function buildRow(key){
+  const t = TEST_BY_KEY[key];
+  const inp = f => `<td><input type="number" step="any" class="${f}"></td>`;
+  const chk = t.checks.map(c => `<td><input type="checkbox" class="${c}" style="width:auto;"></td>`).join('');
+  const calc = t.calc.map(c => `<td class="calc ${c}">—</td>`).join('');
+  if (key === 'compressive') return `${inp('l')}${inp('w')}<td class="calc area">—</td>${inp('load')}${calc}`;
+  return t.fields.map(inp).join('') + chk + calc;
+}
+function blankRows(key, n){
+  const t = TEST_BY_KEY[key];
+  return Array.from({ length: n }, () => {
+    const o = {};
+    t.fields.forEach(f => { o[f] = ''; });
+    t.checks.forEach(f => { o[f] = false; });
+    return o;
+  });
+}
+function readTableRows(key){
+  const t = TEST_BY_KEY[key];
+  return TABLES[key].rows().map(row => {
+    const o = {};
+    t.fields.forEach(f => { o[f] = row.querySelector('.' + f).value; });
+    t.checks.forEach(f => { o[f] = row.querySelector('.' + f).checked; });
+    return o;
+  });
+}
+function writeTableRows(key, list){
+  const t = TEST_BY_KEY[key];
+  const data = (Array.isArray(list) && list.length) ? list.slice(0, MAX_SPECIMENS) : blankRows(key, t.sample);
+  TABLES[key].setCount(data.length);
+  TABLES[key].rows().forEach((row, i) => {
+    const s = data[i] || {};
+    t.fields.forEach(f => { row.querySelector('.' + f).value = (s[f] === undefined || s[f] === null) ? '' : s[f]; });
+    t.checks.forEach(f => { row.querySelector('.' + f).checked = !!s[f]; });
+  });
+}
+
+/* =========================================================================
+   Calculations. Each takes a snapshot and returns:
+     all   every table row, in order (used to fill the screen)
+     used  rows with something entered, numbered 1, 2, 3 … as printed
+   ========================================================================= */
+function rowsOf(snap, key){
+  const t = TEST_BY_KEY[key];
+  const all = (snap[key] || []).map((raw, i) => {
+    const r = { row: i + 1 };
+    t.fields.forEach(f => { r[f] = toNum(raw[f]); });
+    t.checks.forEach(f => { r[f] = !!raw[f]; });
+    r.filled = t.fields.some(f => String(raw[f] === undefined || raw[f] === null ? '' : raw[f]).trim() !== '') || t.checks.some(f => r[f]);
+    return r;
+  });
+  const used = all.filter(r => r.filled);
+  used.forEach((r, i) => { r.no = i + 1; });
+  return { all, used, n: used.length };
+}
+
+function parseSize(text){
+  const nums = String(text || '').match(/\d+(?:\.\d+)?/g);
+  if (!nums || nums.length < 3) return null;
+  const k = /\d\s*cm\b/i.test(text) ? 10 : 1;     // sizes written in cm
+  return { l: parseFloat(nums[0]) * k, w: parseFloat(nums[1]) * k, h: parseFloat(nums[2]) * k };
+}
+function requiredDims(snap){
+  const s = parseSize(snap.nominalSize) || { l: NaN, w: NaN, h: NaN };
+  const less = snap.sizeBasis === 'actual' ? 0 : JOINT;
+  const pick = (v, fb) => { const x = toNum(v); return isNaN(x) ? fb : x; };
+  return { l: pick(snap.declaredLength, s.l - less), w: pick(snap.declaredWidth, s.w), h: pick(snap.declaredHeight, s.h - less) };
+}
+
+function calcDimensions(snap){
+  const d = rowsOf(snap, 'dimensions');
+  d.req = requiredDims(snap);
+  d.all.forEach(b => {
+    b.complete = !isNaN(b.l) && !isNaN(b.w) && !isNaN(b.h);
+    b.fails = [['l', 'length'], ['w', 'width'], ['h', 'height']]
+      .filter(([k]) => !isNaN(b[k]) && !isNaN(d.req[k]) && Math.abs(roundTo(b[k], 0) - d.req[k]) > DIM_TOL[k]).map(x => x[1]);
+    b.bad = b.fails.length > 0 || b.defect;
+  });
+  d.means = { l: meanOf(d.used.map(b => b.l)), w: meanOf(d.used.map(b => b.w)), h: meanOf(d.used.map(b => b.h)) };
+  d.outOfTol = d.used.filter(b => b.fails.length);
+  d.defective = d.used.filter(b => b.defect);
+  d.badCount = d.used.filter(b => b.bad).length;
+  // Cl. 12.2 allows 2 in a sample of 20. With fewer blocks, 1 or 2 bad ones leave the result open (null).
+  d.ok = !d.n ? null : d.badCount > DIM_MAX_FAIL ? false : (d.badCount === 0 || d.n >= DIM_SAMPLE) ? true : null;
+  return d;
+}
+
+function calcDensity(snap){
+  const d = rowsOf(snap, 'density');
+  d.all.forEach(s => { const v = s.l * s.w * s.h; s.res = (v > 0 && s.mass > 0) ? s.mass * 1e9 / v : NaN; });   // C-1.1
+  d.mean = roundTo(meanOf(d.used.map(s => s.res)), 0);
+  d.ok = isNaN(d.mean) ? null : d.mean >= DENSITY_MIN;
+  return d;
+}
+
+function calcCompressive(snap){
+  const d = rowsOf(snap, 'compressive');
+  d.all.forEach(s => {
+    s.area = s.l * s.w;
+    s.res = (s.area > 0 && !isNaN(s.load)) ? s.load * 1000 / s.area : NaN;                                  // D-5.1
+  });
+  const vals = d.used.map(s => roundTo(s.res, 1)).filter(v => !isNaN(v));                                    // D-5.2: 0.1 N/mm²
+  d.mean = roundTo(meanOf(d.used.map(s => s.res)), 1);
+  d.min = vals.length ? Math.min(...vals) : NaN;
+  d.age = daysBetween(snap.castingDate, snap.testingDate);
+  const meets = g => d.mean >= g.avg && d.min >= g.indiv;
+  d.grade = CB_GRADES.find(g => g.value === String(snap.blockGrade || '')) || null;
+  d.ok = (isNaN(d.mean) || !d.grade) ? null : meets(d.grade);
+  d.best = isNaN(d.mean) ? null : (CB_GRADES.filter(meets).pop() || null);
+  return d;
+}
+
+function calcAbsorption(snap){
+  const d = rowsOf(snap, 'absorption');
+  d.all.forEach(s => { s.res = (s.dry > 0 && !isNaN(s.wet)) ? (s.wet - s.dry) / s.dry * 100 : NaN; });        // E-3.1
+  d.mean = roundTo(meanOf(d.used.map(s => s.res)), 2);
+  // The limit is a whole number, so the average is rounded to a whole number for the check (IS 2, as the standard directs).
+  d.rounded = roundTo(meanOf(d.used.map(s => s.res)), 0);
+  d.ok = isNaN(d.mean) ? null : d.rounded <= ABSORPTION_MAX;
+  return d;
+}
+
+// Drying shrinkage and moisture movement: same arithmetic and same retest rule (Cl. 12.4)
+function calcMovement(snap, key){
+  const d = rowsOf(snap, key);
+  d.max = key === 'shrinkage' ? SHRINKAGE_MAX : MOISTURE_MAX;
+  d.all.forEach(s => {
+    s.res = s.dryLen > 0 ? (s.wetRead - s.dryRead) / s.dryLen * 100 : NaN;
+    s.bad = !isNaN(s.res) && roundTo(s.res, 2) > d.max;
+  });
+  d.first = d.used.filter(s => !s.retest);
+  d.retest = d.used.filter(s => s.retest);
+  d.mean = roundTo(meanOf(d.first.map(s => s.res)), 2);
+  d.retestMean = roundTo(meanOf(d.retest.map(s => s.res)), 2);
+  const complete = d.n > 0 && d.used.every(s => !isNaN(s.res));
+  d.firstOk = d.first.length > 0 && !d.first.some(s => s.bad);
+  d.retestOk = d.retest.length > 0 && !d.retest.some(s => s.bad);
+  d.ok = !complete ? null : (d.retest.length ? d.retestOk : d.firstOk);
+  return d;
+}
+
+/* =========================================================================
+   On-screen recalculation
+   ========================================================================= */
+function recalcAll(){
+  if (!tablesReady) return;
+  const snap = collectPageSnapshot();
+  const each = (key, d, fn) => TABLES[key].rows().forEach((row, i) => fn(d.all[i], (cls, text) => { row.querySelector('.' + cls).textContent = text; }, row));
+  const few = (d, key) => (d.n && d.n < TEST_BY_KEY[key].sample) ? ` ${d.n} of ${TEST_BY_KEY[key].sample} blocks entered.` : '';
+  const word = ok => ok ? 'meets' : 'does not meet';
+
+  // Age line
+  const age = daysBetween(snap.castingDate, snap.testingDate);
+  const held = daysBetween(snap.receiptDate, snap.testingDate);
+  const ageMsgs = [];
+  if (isNaN(age)) ageMsgs.push('Enter the casting and testing dates to get the age at testing.');
+  else ageMsgs.push(`Age at testing: ${age} days.` + (age === TEST_AGE ? '' : ` The strength requirement is for ${TEST_AGE} days (Cl. 9.4).`) + (age < TEST_AGE ? ' Strength compliance will not be stated on the certificate.' : ''));
+  if (held > 3) ageMsgs.push(`Tested ${held} days after receipt; D-2.1 asks for the strength test within 72 h of delivery.`);
+  setSummary('ageInfo', ageMsgs.join(' '), age < 0 ? false : undefined);
+
+  // Dimensions
+  const dim = calcDimensions(snap);
+  ['Length', 'Width', 'Height'].forEach((n, i) => {
+    const auto = requiredDims(Object.assign({}, snap, { declaredLength: '', declaredWidth: '', declaredHeight: '' }))['lwh'[i]];
+    document.getElementById('declared' + n).placeholder = isNaN(auto) ? 'from Block Size' : String(auto);
+  });
+  each('dimensions', dim, (b, set, row) => {
+    const bits = [...b.fails, ...(b.defect ? ['defect'] : [])];
+    set('check', bits.length ? `✕ ${bits.join(', ')}` : (b.complete ? '✓' : '—'));
+    row.querySelector('.check').style.color = bits.length ? 'var(--danger)' : '';
+  });
+  if (isNaN(dim.req.l + dim.req.w + dim.req.h)) setSummary('dimensionsSummary', 'Required size not known. Enter a Block Size like "400 x 200 x 200 mm" in section 4, or the three sizes above.', false);
+  else setSummary('dimensionsSummary', `Required ${dim.req.l} ± ${DIM_TOL.l} × ${dim.req.w} ± ${DIM_TOL.w} × ${dim.req.h} ± ${DIM_TOL.h} mm.` +
+    (dim.n ? ` ${dim.badCount} of ${dim.n} blocks out of tolerance and/or defective.` : '') +
+    (dim.ok === true ? ' Meets Cl. 12.2.' : dim.ok === false ? ' Does not meet Cl. 12.2 (not more than 2).' : dim.n ? ' The limit of 2 is for 20 blocks, so compliance is not stated for a smaller sample.' : '') + few(dim, 'dimensions'), dim.ok === null ? undefined : dim.ok);
+
+  // Density
+  const den = calcDensity(snap);
+  each('density', den, (s, set) => { set('res', fx(s.res, 0)); set('mean', fx(den.mean, 0)); });
+  const odd = den.used.some(s => s.res < 1000 || s.res > 3000);
+  setSummary('densitySummary', isNaN(den.mean) ? '—' : `Average ${fx(den.mean, 0)} kg/m³ (min ${DENSITY_MIN}): ${word(den.ok)} Cl. 5.2.` + few(den, 'density') +
+    (odd ? ' A value is outside 1000 to 3000 kg/m³; check the units (mm and kg).' : ''), den.ok === null ? undefined : den.ok);
+
+  // Compressive strength
+  const com = calcCompressive(snap);
+  each('compressive', com, (s, set) => { set('area', s.area > 0 ? String(Math.round(s.area)) : '—'); set('res', fx(s.res, 2)); set('mean', fx(com.mean, 1)); });
+  if (isNaN(com.mean)) setSummary('compressiveSummary', '—');
+  else {
+    const base = `Average ${fx(com.mean, 1)} N/mm², lowest individual ${fx(com.min, 1)} N/mm². `;
+    if (com.grade) setSummary('compressiveSummary', base + `Grade ${com.grade.name} needs ${com.grade.avg.toFixed(1)} and ${com.grade.indiv.toFixed(1)}: ${word(com.ok)} Table 2.` + few(com, 'compressive'), com.ok);
+    else setSummary('compressiveSummary', base + (com.best ? `Satisfies Grade ${com.best.name}.` : 'Below Grade C(4.0).') + few(com, 'compressive'), !!com.best);
+  }
+
+  // Water absorption
+  const ab = calcAbsorption(snap);
+  each('absorption', ab, (s, set) => { set('res', fx(s.res, 2)); set('mean', fx(ab.mean, 2)); });
+  setSummary('absorptionSummary', isNaN(ab.mean) ? '—' : `Average ${fx(ab.mean, 2)} % (max ${ABSORPTION_MAX}): ${word(ab.ok)} Cl. 9.5.` +
+    (ab.ok && ab.mean > ABSORPTION_MAX ? ` Taken as ${fx(ab.rounded, 0)} % after rounding to the same places as the limit (IS 2).` : '') + few(ab, 'absorption'), ab.ok === null ? undefined : ab.ok);
+
+  // Drying shrinkage and moisture movement
+  [['shrinkage', 'Cl. 9.6'], ['moisture', 'Cl. 9.7']].forEach(([key, cl]) => {
+    const d = calcMovement(snap, key);
+    each(key, d, (s, set) => { set('res', fx(s.res, 3)); set('mean', fx(s.retest ? d.retestMean : d.mean, 2)); });
+    let t = '—';
+    if (d.ok !== null) {
+      t = `Average ${fx(d.mean, 2)} %` + (d.retest.length ? `, retest average ${fx(d.retestMean, 2)} %` : '') + `. Each specimen max ${d.max.toFixed(2)} %: ${word(d.ok)} ${cl}.`;
+      if (!d.ok && !d.retest.length) t += ' Cl. 12.4: test the 3 reserve blocks, add them here and tick "Retest".';
+      if (d.used.some(s => s.res < 0)) t += ' A negative value means the wet reading is below the dry reading; check the readings.';
+      if (d.first.length && d.first.length < 3) t += ` ${d.first.length} of 3 blocks entered.`;
+    }
+    setSummary(key + 'Summary', t, d.ok === null ? undefined : d.ok);
+  });
+}
+
+/* =========================================================================
+   Choice of tests
+   ========================================================================= */
+function getSelectedTests(){
+  const sel = {};
+  CB_TESTS.forEach(t => { sel[t.key] = document.getElementById(t.checkbox).checked; });
+  return sel;
+}
+function updateTestCardVisibility(){
+  const sel = getSelectedTests();
+  CB_TESTS.forEach(t => { document.getElementById(t.key + 'Card').style.display = sel[t.key] ? 'block' : 'none'; });
+  updatePromptScope();
+}
+
+/* =========================================================================
+   Init
+   ========================================================================= */
+function initTables(){
+  CB_TESTS.forEach(t => {
+    const cap = t.key.charAt(0).toUpperCase() + t.key.slice(1);
+    TABLES[t.key] = createSpecimenTable({
+      bodyId: t.key + 'Body', addBtnId: `add${cap}Btn`, countHintId: t.key + 'CountHint',
+      min: MIN_SPECIMENS, max: MAX_SPECIMENS, buildRowCells: () => buildRow(t.key), onChange: recalcAll
+    });
+    TABLES[t.key].rebuild(t.sample);
+  });
+  tablesReady = true;
+  updateTestCardVisibility();
+  recalcAll();
+}
+
+/* =========================================================================
+   Validation
+   ========================================================================= */
+function validateSnapshot(snap){
+  const errors = [];
+  if (!(snap.reportNum || '').toString().trim()) errors.push('Report number is required.');
+  if (!/^\d{4}$/.test((snap.reportYear || '').toString().trim())) errors.push('Report year is required.');
+  if (!snap.reportDate) errors.push('Report date is required.');
+  if (!snap.selectedAddress || !(snap.selectedAddress.address || '').trim()) errors.push('Please select or add an addressee.');
+  if (!snap.testingDate) errors.push('Date of Testing is required.');
+  if (daysBetween(snap.castingDate, snap.testingDate) < 0) errors.push('Date of Casting is after Date of Testing.');
+  const sig = snap.signatories || {};
+  if (!(sig.testPerformedBy || []).filter(Boolean).length) errors.push(`"${SIG_LABELS.col1}" signatory is required.`);
+
+  const sel = snap.selectedTests || {};
+  if (!CB_TESTS.some(t => sel[t.key])) errors.push('Select at least one test.');
+  CB_TESTS.filter(t => sel[t.key]).forEach(t => {
+    const d = rowsOf(snap, t.key);
+    if (!d.n) { errors.push(`${t.name}: enter at least one specimen, or untick the test.`); return; }
+    d.used.forEach(r => {
+      t.fields.forEach((f, k) => {
+        if (isNaN(r[f])) errors.push(`${t.name}, row ${r.row}: ${t.names[k]} is required.`);
+        else if (r[f] <= 0 && f !== 'wetRead' && f !== 'dryRead') errors.push(`${t.name}, row ${r.row}: ${t.names[k]} must be more than 0.`);
+      });
+      if (t.key === 'absorption' && r.wet < r.dry) errors.push(`${t.name}, row ${r.row}: wet weight is less than dry weight.`);
+    });
+    if (t.checks.includes('retest') && d.used.every(r => r.retest)) errors.push(`${t.name}: every row is ticked "Retest"; the first set is missing.`);
+  });
+  if (sel.dimensions) {
+    const q = requiredDims(snap);
+    if (isNaN(q.l + q.w + q.h)) errors.push('Dimensions: the required size is needed (a Block Size like "400 x 200 x 200 mm", or the three sizes in 6A).');
+  }
+  return errors;
+}
+function validateForm(){ return validateSnapshot(collectFormSnapshot()); }
+
+function avgStrengthFromSnapshot(snap){
+  if (!snap.selectedTests || !snap.selectedTests.compressive) return '';
+  const m = calcCompressive(snap).mean;
+  return isNaN(m) ? '' : m;
+}
+
+function signatoriesFromSnapshot(snap){
+  const sig = snap.signatories || {};
+  const out = [];
+  const c1 = (sig.testPerformedBy || []).filter(Boolean);
+  const c2 = (sig.investigators || []).filter(Boolean);
+  if (c1.length) out.push({ role: SIG_LABELS.col1, names: c1 });
+  if (c2.length) out.push({ role: SIG_LABELS.col2, names: c2 });
+  if (sig.hod) out.push({ role: SIG_LABELS.hod, names: [sig.hod] });
+  return out;
+}
+
+/* =========================================================================
+   Snapshot collect/apply/reset
+   ========================================================================= */
+const CB_DEFAULTS = {
+  workDesc: '', aeLetterRef: '', aeLetterDate: '', agreementNumber: '', agreementDate: '', extraRef1: '', extraRef2: '',
+  blockGrade: '', nominalSize: '400 x 200 x 200 mm', sizeBasis: 'nominal', sourceSupplier: '', castingDate: '', testingDate: '', receiptDate: '',
+  declaredLength: '', declaredWidth: '', declaredHeight: '', visualRemarks: '', capping: ''
+};
+
+function collectPageSnapshot(){
+  const snap = { selectedTests: getSelectedTests() };
+  Object.keys(CB_DEFAULTS).forEach(id => { snap[id] = document.getElementById(id).value; });
+  CB_TESTS.forEach(t => { snap[t.key] = readTableRows(t.key); });
+  return snap;
+}
+
+function applyPageSnapshot(snapshot){
+  Object.keys(CB_DEFAULTS).forEach(id => {
+    const v = snapshot[id];
+    document.getElementById(id).value = (v === undefined || v === null) ? CB_DEFAULTS[id] : v;
+  });
+  if (snapshot.selectedTests) CB_TESTS.forEach(t => { document.getElementById(t.checkbox).checked = !!snapshot.selectedTests[t.key]; });
+  CB_TESTS.forEach(t => writeTableRows(t.key, snapshot[t.key]));
+  updateTestCardVisibility();
+  recalcAll();
+}
+
+function resetPageSpecificFields(){
+  const ticks = {};
+  CB_TESTS.forEach(t => { ticks[t.key] = t.on; });
+  applyPageSnapshot({ selectedTests: ticks });
+  ['llmJsonInput', 'specimenJsonInput', 'bulkJsonInput'].forEach(id => { document.getElementById(id).value = ''; });
+  ['jsonApplyStatus', 'specimenJsonApplyStatus', 'bulkJsonApplyStatus'].forEach(id => { document.getElementById(id).textContent = ''; });
+  // The batch itself is deliberately NOT cleared here; use "Clear batch".
+  if (editingBatchIndex !== -1) exitBatchEditMode();
+}
+
+function clearReadingsForNextSet(){
+  document.getElementById('visualRemarks').value = '';
+  CB_TESTS.forEach(t => writeTableRows(t.key, blankRows(t.key, TABLES[t.key].rows().length)));
+  recalcAll();
+}
+
+/* =========================================================================
+   JSON helpers shared by the three import boxes
+   ========================================================================= */
+function parsePastedJson(inputId){
+  const raw = document.getElementById(inputId).value.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+  if (!raw) throw new Error('Paste the JSON returned by the LLM first.');
+  try { return JSON.parse(raw); } catch (err) { throw new Error(`Invalid JSON: ${err.message}`); }
+}
+function parseGrade(v){
+  const m = String(v === null || v === undefined ? '' : v).match(/\d+(?:\.\d+)?/);
+  const g = m && CB_GRADES.find(x => x.avg === parseFloat(m[0]));
+  return g ? g.value : '';
+}
+const hasText = v => v !== null && v !== undefined && String(v).trim() !== '';
+
+/* =========================================================================
+   LLM-assisted auto-fill of the Engineer Letter fields
+   ========================================================================= */
+const FIELD_NOTES = `- workDescription: the SO number and/or name of work.
+- aeLetterRef / aeLetterDate: the Assistant Engineer's own letter reference number and its date.
+- agreementNumber / agreementDate: the agreement referenced, if any.
+- blockGrade: the grade of the solid concrete blocks, "4.0" for C(4.0) or "5.0" for C(5.0), if stated.
+- blockSize: the block size as length x width x height in mm, written like "400 x 200 x 200 mm", if stated. Convert from cm if needed.
+- sourceSupplier: the manufacturer or supplier of the blocks, if named.
+- castingDate / testingDate / receiptDate: the dates the blocks were cast, tested, and received at the lab, if stated.
+- extraRef1 / extraRef2: any other distinct reference that does not fit the fields above.`;
+const LETTER_KEYS = ['workDescription', 'aeLetterRef', 'aeLetterDate', 'agreementNumber', 'agreementDate', 'blockGrade', 'blockSize',
+  'sourceSupplier', 'castingDate', 'testingDate', 'receiptDate', 'extraRef1', 'extraRef2', 'addressee'];
+const TEXT_KEY_MAP = { workDescription: 'workDesc', aeLetterRef: 'aeLetterRef', agreementNumber: 'agreementNumber', blockSize: 'nominalSize',
+  sourceSupplier: 'sourceSupplier', extraRef1: 'extraRef1', extraRef2: 'extraRef2' };
+const DATE_KEYS = ['aeLetterDate', 'agreementDate', 'castingDate', 'testingDate', 'receiptDate'];
+
+function getExtractionPrompt(){
+  return `You are extracting structured data from a letter (scan/photo/PDF) sent by an Assistant Engineer, for a solid concrete block test lab report.
+
+Read the attached letter (OCR it if scanned or an image) and return ONLY a single JSON object with exactly this shape — no other text, no markdown code fences:
+
+{
+${LETTER_KEYS.map(k => `  "${k}": string or null`).join(',\n')}
+}
+
+Field notes:
+${FIELD_NOTES}
+- addressee: the sender's name, designation, and office as a multi-line address block, lines separated by \\n (a draft only — reviewed before saving).
+
+Rules:
+- Use null for anything not stated in the letter — never guess or invent a value.
+- Normalize every date to YYYY-MM-DD.
+- Output must be valid JSON and nothing else.`;
+}
+
+function onCopyPrompt(){
+  const statusEl = document.getElementById('jsonApplyStatus');
+  copyToClipboard(getExtractionPrompt(), () => { statusEl.textContent = 'Prompt copied to clipboard — paste it into an LLM chat along with the letter PDF.'; });
+}
+
+// Returns { values: { formFieldId: value }, problems: [...], unusable: { formFieldId: '' } } for the keys present in the JSON
+function readCommonFields(data){
+  const values = {}, problems = [], unusable = {};
+  Object.entries(TEXT_KEY_MAP).forEach(([k, id]) => { if (hasText(data[k])) values[id] = String(data[k]).trim(); });
+  DATE_KEYS.forEach(k => {
+    if (!hasText(data[k])) return;
+    const iso = normalizeDateStr(data[k]);
+    if (iso) values[k] = iso; else { problems.push(`could not read ${k}="${data[k]}"`); unusable[k] = ''; }
+  });
+  if (hasText(data.blockGrade)) {
+    const g = parseGrade(data.blockGrade);
+    if (g) values.blockGrade = g; else { problems.push(`blockGrade="${data.blockGrade}" is not a solid block grade in Table 2`); unusable.blockGrade = ''; }
+  }
+  return { values, problems, unusable };
+}
+
+function onApplyJson(){
+  const statusEl = document.getElementById('jsonApplyStatus');
+  let data;
+  try { data = parsePastedJson('llmJsonInput'); } catch (err) { statusEl.textContent = err.message; return; }
+  const { values, problems } = readCommonFields(data || {});
+  Object.entries(values).forEach(([id, v]) => { document.getElementById(id).value = v; });
+  const filled = Object.keys(values);
+  if (data && hasText(data.addressee)) {
+    document.getElementById('addAddressForm').style.display = 'block';
+    document.getElementById('newAddressText').value = String(data.addressee).replace(/\\n/g, '\n').trim();
+    filled.push('addressee (draft — review, then "Save & use")');
+  }
+  recalcAll();
+  let msg = filled.length ? `Filled: ${filled.join(', ')}.` : 'Nothing matched — check the JSON keys against the prompt schema.';
+  if (values.nominalSize) msg += ' Check in section 4 whether that size is nominal or actual.';
+  if (problems.length) msg += ` Skipped: ${problems.join('; ')} — enter manually.`;
+  statusEl.textContent = msg;
+}
+
+/* =========================================================================
+   LLM-assisted reading of log book photos (one report, or many for the batch).
+   Both prompts only ask for the tests ticked in section 5.
+   ========================================================================= */
+const CB_PROMPT = {
+  dimensions: { map: { length: 'l', width: 'w', height: 'h', visualDefect: 'defect' },
+    notes: `VISUAL INSPECTION AND DIMENSIONS ("dimensions"):
+- One entry per block. length, width, height in mm (convert from cm if needed). If several readings are written for one dimension, give their mean.
+- visualDefect: true if a crack or other defect is noted for that block, false if the page shows it was inspected and found sound, null if nothing is written about it.` },
+  density: { map: { length: 'l', width: 'w', height: 'h', dryMass: 'mass' },
+    notes: `BLOCK DENSITY ("density"):
+- One entry per block. length, width, height of the dried block in mm (convert from cm if needed). dryMass in kg (if in g, divide by 1000).
+- Do NOT return volume or density.` },
+  compressive: { map: { length: 'l', width: 'w', maxLoad: 'load' },
+    notes: `COMPRESSIVE STRENGTH ("compressive"):
+- One entry per block. length and width of the loaded face in mm (convert from cm if needed). maxLoad in kN.
+- Do NOT return area, strength or mean.` },
+  absorption: { map: { wetWeight: 'wet', dryWeight: 'dry' },
+    notes: `WATER ABSORPTION ("absorption"):
+- One entry per block. wetWeight and dryWeight in kg (if in g, divide by 1000).
+- Do NOT return the absorption % or mean.` },
+  shrinkage: { map: { wetReading: 'wetRead', dryReading: 'dryRead', dryLength: 'dryLen', retest: 'retest' },
+    notes: `DRYING SHRINKAGE ("shrinkage"):
+- One entry per specimen. wetReading: gauge reading in mm after soaking. dryReading: final constant gauge reading in mm after drying. dryLength: dry length in mm.
+- retest: true only if the specimen is marked as a retest, otherwise false.
+- Do NOT return the shrinkage % or average.` },
+  moisture: { map: { dryReading: 'dryRead', wetReading: 'wetRead', dryLength: 'dryLen', retest: 'retest' },
+    notes: `MOISTURE MOVEMENT ("moisture"):
+- One entry per specimen. dryReading: gauge reading in mm on the dried specimen. wetReading: gauge reading in mm after soaking again. dryLength: dry length in mm.
+- retest: true only if the specimen is marked as a retest, otherwise false.
+- Do NOT return the movement % or average.` }
+};
+function promptShape(key, pad){
+  const t = TEST_BY_KEY[key];
+  return `${pad}"${key}": [ { ${Object.entries(CB_PROMPT[key].map).map(([jk, f]) => `"${jk}": ${t.checks.includes(f) ? 'true, false or null' : 'number or null'}`).join(', ')} } ]`;
+}
+
+// JSON rows -> table rows. Returns { rows, unread: count of numbers missing, noVisual: true if defects were not recorded, cut }
+function rowsFromJson(key, list){
+  const t = TEST_BY_KEY[key];
+  const out = { rows: [], unread: 0, noVisual: false, cut: list.length > MAX_SPECIMENS };
+  list.slice(0, MAX_SPECIMENS).forEach(s => {
+    const o = blankRows(key, 1)[0];
+    Object.entries(CB_PROMPT[key].map).forEach(([jk, f]) => {
+      const v = s ? s[jk] : null;
+      if (t.checks.includes(f)) {
+        o[f] = v === true || v === 'true';
+        if (f === 'defect' && !(v === true || v === false || v === 'true' || v === 'false')) out.noVisual = true;
+      } else if (hasText(v) && !isNaN(Number(v))) o[f] = String(Number(v));
+      else out.unread++;
+    });
+    out.rows.push(o);
+  });
+  return out;
+}
+function rowWarnings(key, r){
+  const n = TEST_BY_KEY[key].name, w = [];
+  if (r.unread) w.push(`${n}: ${r.unread} value(s) not read`);
+  if (r.noVisual) w.push(`${n}: visual inspection not recorded for every block, so those are left unticked; confirm they had no defects`);
+  if (r.cut) w.push(`${n}: only the first ${MAX_SPECIMENS} rows kept`);
+  return w;
+}
+
+function tickedTests(){ const sel = getSelectedTests(); return CB_TESTS.filter(t => sel[t.key]); }
+
+function updatePromptScope(){
+  const on = tickedTests();
+  const off = CB_TESTS.filter(t => !on.includes(t));
+  [['specimenPromptScope', 'copySpecimenPromptBtn'], ['bulkPromptScope', 'copyBulkPromptBtn']].forEach(([id, btnId]) => {
+    const el = document.getElementById(id);
+    document.getElementById(btnId).disabled = !on.length;
+    el.className = 'prompt-scope' + (on.length ? '' : ' bad');
+    el.innerHTML = on.length
+      ? `<strong>Prompt will ask for:</strong> ${on.map(t => escapeHtml(t.name)).join(', ')}.` + (off.length ? `<br><strong>Not included</strong> (unticked): ${off.map(t => escapeHtml(t.name)).join(', ')}.` : '')
+      : 'No tests ticked in section 5 — tick at least one before copying the prompt.';
+  });
+}
+
+function getSpecimenExtractionPrompt(){
+  const on = tickedTests();
+  return `You are extracting solid concrete block test data from photo(s) of a handwritten lab log book page (a photo may be rotated — mentally rotate it the right way up before reading).
+
+Read ONLY these tests: ${on.map(t => t.name).join(', ')}. Ignore any other test on the page.
+Return ONLY a single JSON object with exactly this shape — no other text, no markdown code fences:
+
+{
+${on.map(t => promptShape(t.key, '  ')).join(',\n')}
+}
+
+${on.map(t => CB_PROMPT[t.key].notes).join('\n\n')}
+
+Rules:
+- One array entry per specimen row, top-to-bottom as in the log book.
+- If a requested test is not on the page(s) at all, return an empty array for it.
+- Use null for any value you can't read confidently — never guess or invent a number.
+- Numbers must be plain JSON numbers (no units, no quotes).
+- Output must be valid JSON and nothing else.`;
+}
+
+function onCopySpecimenPrompt(){
+  const statusEl = document.getElementById('specimenJsonApplyStatus');
+  copyToClipboard(getSpecimenExtractionPrompt(), () => {
+    statusEl.textContent = `Prompt copied (covers: ${tickedTests().map(t => t.name).join(', ')}) — paste it into an LLM chat along with the log book photo(s).`;
+  });
+}
+
+function onApplySpecimenJson(){
+  const statusEl = document.getElementById('specimenJsonApplyStatus');
+  let data;
+  try { data = parsePastedJson('specimenJsonInput'); } catch (err) { statusEl.textContent = err.message; return; }
+  const on = tickedTests();
+  const done = [], skipped = [], warnings = [];
+  CB_TESTS.forEach(t => {
+    const list = data && data[t.key];
+    if (!Array.isArray(list) || !list.length) return;
+    if (!on.includes(t)) { skipped.push(t.name); return; }
+    const r = rowsFromJson(t.key, list);
+    writeTableRows(t.key, r.rows);
+    done.push(`${t.name}: ${r.rows.length} row(s)`);
+    warnings.push(...rowWarnings(t.key, r));
+  });
+  recalcAll();
+  let msg = done.length ? `Filled — ${done.join('; ')}.` : 'Nothing filled — the JSON had no data for the ticked tests.';
+  if (skipped.length) msg += ` Skipped (not ticked in section 5): ${skipped.join(', ')}.`;
+  if (warnings.length) msg += ` Check: ${warnings.join('; ')}.`;
+  if (done.length) msg += ' Check every value against the log book before generating.';
+  statusEl.textContent = msg;
+}
+
+/* =========================================================================
+   Batch: several reports -> one .docx (each report starts on a new page)
+   ========================================================================= */
+const BATCH_STORAGE_KEY = 'solidBlockBatch_v1';
+let BATCH = [];              // array of form snapshots (same shape as collectFormSnapshot())
+let editingBatchIndex = -1;  // index being edited in the form, or -1
+
+function saveBatch(){
+  try { localStorage.setItem(BATCH_STORAGE_KEY, JSON.stringify(BATCH)); } catch (e) { /* storage unavailable — batch just won't survive a reload */ }
+}
+
+function loadBatch(){
+  try {
+    const raw = localStorage.getItem(BATCH_STORAGE_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    BATCH = Array.isArray(arr) ? arr : [];
+  } catch (e) { BATCH = []; }
+}
+
+function setBatchStatus(msg, kind){
+  const el = document.getElementById('batchStatus');
+  el.className = kind || '';
+  el.textContent = msg || '';
+}
+
+function nextBatchReportNum(){
+  // Next number after the highest numeric report no. in the batch; else the form's report no.
+  const nums = BATCH.map(s => parseInt(s.reportNum, 10)).filter(n => !isNaN(n));
+  if (nums.length) return Math.max(...nums) + 1;
+  const formNum = parseInt(document.getElementById('reportNum').value, 10);
+  return isNaN(formNum) ? null : formNum;
+}
+
+function duplicateReportNos(){
+  const seen = {}, dups = new Set();
+  BATCH.forEach(s => { const no = snapReportNo(s); if (seen[no]) dups.add(no); seen[no] = true; });
+  return dups;
+}
+
+function renderBatch(){
+  const body = document.getElementById('batchBody');
+  const table = document.getElementById('batchTable');
+  const empty = document.getElementById('batchEmpty');
+  const has = BATCH.length > 0;
+  table.style.display = has ? 'table' : 'none';
+  empty.style.display = has ? 'none' : 'block';
+  document.getElementById('generateBatchBtn').disabled = !has;
+  document.getElementById('clearBatchBtn').disabled = !has;
+  document.getElementById('renumberBatchBtn').disabled = BATCH.length < 2;
+  document.getElementById('generateBatchBtn').textContent = has ? `Generate batch (.docx) — ${BATCH.length} report${BATCH.length === 1 ? '' : 's'}` : 'Generate batch (.docx)';
+
+  const dups = duplicateReportNos();
+  body.innerHTML = BATCH.map((s, i) => {
+    const errs = validateSnapshot(s);
+    const no = snapReportNo(s);
+    if (dups.has(no)) errs.push('Duplicate report number in batch.');
+    const avg = avgStrengthFromSnapshot(s);
+    const mean = avg === '' ? '—' : avg.toFixed(1);
+    const testList = CB_TESTS.filter(t => (s.selectedTests || {})[t.key]).map(t => `${t.name} (${rowsOf(s, t.key).n})`).join(', ') || '—';
+    const grade = CB_GRADES.find(g => g.value === s.blockGrade);
+    const addr = s.selectedAddress ? (s.selectedAddress.address || '') : '';
+    const addrFirst = addr.split('\n').map(l => l.trim()).filter(Boolean).slice(0, 2).join(', ');
+    const addrUnsaved = s.selectedAddress && !s.selectedAddress.addressId;
+    const work = [s.workDesc, grade && grade.name, s.nominalSize].filter(v => v && v.toString().trim()).join(' · ') || '—';
+    const dates = `${fmtDate(s.castingDate) || '—'} → ${fmtDate(s.testingDate) || '—'}`;
+    return `
+      <tr class="${i === editingBatchIndex ? 'editing' : ''}">
+        <td class="num">${i + 1}</td>
+        <td><b>${escapeHtml(no)}</b><br><span class="hint">Page ${escapeHtml(s.pageNumber || '—')}</span>
+          ${errs.length ? `<div class="issues">⚠ ${errs.map(escapeHtml).join('<br>⚠ ')}</div>` : ''}
+          ${s._note ? `<div class="note">LLM note: ${escapeHtml(s._note)}</div>` : ''}
+        </td>
+        <td>${escapeHtml(addrFirst || '—')}
+          ${addrUnsaved ? `<div class="addr-unsaved">Not in address book <button type="button" class="secondary mini-btn" data-act="saveaddr" data-i="${i}">Save</button></div>` : ''}
+        </td>
+        <td>${escapeHtml(work)}</td>
+        <td>${escapeHtml(dates)}</td>
+        <td>${escapeHtml(testList)}</td>
+        <td class="num">${mean}</td>
+        <td style="white-space:nowrap;">
+          <button type="button" class="secondary mini-btn" data-act="up" data-i="${i}" ${i === 0 ? 'disabled' : ''} title="Move up">↑</button>
+          <button type="button" class="secondary mini-btn" data-act="down" data-i="${i}" ${i === BATCH.length - 1 ? 'disabled' : ''} title="Move down">↓</button>
+          <button type="button" class="secondary mini-btn" data-act="edit" data-i="${i}">Edit</button>
+          <button type="button" class="mini-btn danger" data-act="remove" data-i="${i}">✕</button>
+        </td>
+      </tr>`;
+  }).join('');
+
+  body.querySelectorAll('button[data-act]').forEach(btn => {
+    btn.addEventListener('click', () => onBatchAction(btn.getAttribute('data-act'), Number(btn.getAttribute('data-i'))));
+  });
+}
+
+function onBatchAction(act, i){
+  if (act === 'remove') {
+    if (!confirm(`Remove report ${snapReportNo(BATCH[i])} from the batch?`)) return;
+    BATCH.splice(i, 1);
+    if (editingBatchIndex === i) exitBatchEditMode();
+    else if (editingBatchIndex > i) editingBatchIndex--;
+  } else if (act === 'up' && i > 0) {
+    [BATCH[i - 1], BATCH[i]] = [BATCH[i], BATCH[i - 1]];
+    if (editingBatchIndex === i) editingBatchIndex--; else if (editingBatchIndex === i - 1) editingBatchIndex++;
+  } else if (act === 'down' && i < BATCH.length - 1) {
+    [BATCH[i + 1], BATCH[i]] = [BATCH[i], BATCH[i + 1]];
+    if (editingBatchIndex === i) editingBatchIndex++; else if (editingBatchIndex === i + 1) editingBatchIndex--;
+  } else if (act === 'edit') {
+    enterBatchEditMode(i);
+    return;
+  } else if (act === 'saveaddr') {
+    saveBatchItemAddress(i);
+    return;
+  }
+  saveBatch();
+  renderBatch();
+  updateEditBanner();
+}
+
+async function saveBatchItemAddress(i){
+  const s = BATCH[i];
+  if (!s || !s.selectedAddress) return;
+  if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.indexOf('PASTE_YOUR') !== -1) { alert('Apps Script URL not configured — cannot save to the sheet.'); return; }
+  const edited = prompt('Review the address before saving to the address book (use " | " to separate lines):',
+    s.selectedAddress.address.split('\n').join(' | '));
+  if (edited === null) return;
+  const text = edited.split('|').map(l => l.trim()).filter(Boolean).join('\n');
+  if (!text) return;
+  try {
+    const res = await fetch(`${APPS_SCRIPT_URL}?action=addAddress`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ address: text, addressId: '' })
+    });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || 'Save failed');
+    // Apply to every batch item that used the same unsaved address text
+    const oldText = s.selectedAddress.address;
+    BATCH.forEach(b => {
+      if (b.selectedAddress && !b.selectedAddress.addressId && b.selectedAddress.address === oldText) {
+        b.selectedAddress = { addressId: data.addressId, address: data.address };
+      }
+    });
+    saveBatch();
+    renderBatch();
+    setBatchStatus(`Address saved as ${data.addressId}.`, 'ok');
+  } catch (err) {
+    setBatchStatus(`Could not save address: ${err.message}`, 'error');
+  }
+}
+
+function updateEditBanner(){
+  const banner = document.getElementById('editBanner');
+  const addBtn = document.getElementById('addToBatchBtn');
+  const cancelBtn = document.getElementById('cancelEditBtn');
+  if (editingBatchIndex === -1) {
+    banner.style.display = 'none';
+    addBtn.textContent = '+ Add to batch';
+    cancelBtn.style.display = 'none';
+  } else {
+    banner.style.display = 'block';
+    banner.textContent = `Editing batch item #${editingBatchIndex + 1}. Change the fields above, then click "Save changes to batch item".`;
+    addBtn.textContent = `Save changes to batch item #${editingBatchIndex + 1}`;
+    cancelBtn.style.display = 'inline-block';
+  }
+}
+
+function enterBatchEditMode(i){
+  const s = BATCH[i];
+  if (!s) return;
+  clearSelectedAddress();
+  applyFormSnapshot(s);
+  editingBatchIndex = i;
+  updateEditBanner();
+  renderBatch();
+  setBatchStatus(`Loaded batch item #${i + 1} into the form.`, '');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function exitBatchEditMode(){
+  editingBatchIndex = -1;
+  updateEditBanner();
+  renderBatch();
+}
+
+function onAddToBatch(){
+  const statusEl = document.getElementById('statusMsg');
+  statusEl.className = '';
+  statusEl.textContent = '';
+  const snap = collectFormSnapshot();
+  const errors = validateSnapshot(snap);
+  if (errors.length) {
+    statusEl.className = 'error';
+    statusEl.innerHTML = errors.map(e => `• ${escapeHtml(e)}`).join('<br>');
+    return;
+  }
+
+  if (editingBatchIndex !== -1) {
+    const idx = editingBatchIndex;
+    if (BATCH[idx] && BATCH[idx]._note) snap._note = BATCH[idx]._note;
+    BATCH[idx] = snap;
+    saveBatch();
+    exitBatchEditMode();
+    statusEl.className = 'ok';
+    statusEl.textContent = `Batch item #${idx + 1} updated (${snapReportNo(snap)}).`;
+    document.getElementById('batchCard').scrollIntoView({ behavior: 'smooth' });
+    return;
+  }
+
+  const no = snapReportNo(snap);
+  if (BATCH.some(b => snapReportNo(b) === no)) {
+    statusEl.className = 'error';
+    statusEl.textContent = `Report ${no} is already in the batch — change the report number first.`;
+    return;
+  }
+  BATCH.push(snap);
+  saveBatch();
+  renderBatch();
+
+  // Prepare the form for the next set: bump report no., clear page no. and specimen readings
+  const n = parseInt(snap.reportNum, 10);
+  if (!isNaN(n)) document.getElementById('reportNum').value = String(n + 1);
+  document.getElementById('pageNumber').value = '';
+  updateReportNumberPreview();
+  clearReadingsForNextSet();
+
+  statusEl.className = 'ok';
+  statusEl.textContent = `Added ${no} to the batch (${BATCH.length} total). Report no. moved to ${composedReportNumber()}, and the specimen readings and page no. are cleared. References, block details, test choice and dates are kept. Change them if the next set is different.`;
+}
+
+function onRenumberBatch(){
+  if (BATCH.length < 2) return;
+  const start = parseInt(BATCH[0].reportNum, 10);
+  if (isNaN(start)) { setBatchStatus('First batch item has no numeric report no.', 'error'); return; }
+  if (!confirm(`Renumber all ${BATCH.length} reports consecutively from ${snapReportNo(BATCH[0])}?`)) return;
+  BATCH.forEach((s, i) => { s.reportNum = String(start + i); });
+  saveBatch();
+  renderBatch();
+  setBatchStatus(`Renumbered ${BATCH.length} reports from ${snapReportNo(BATCH[0])} to ${snapReportNo(BATCH[BATCH.length - 1])}.`, 'ok');
+}
+
+function onClearBatch(){
+  if (!BATCH.length) return;
+  if (!confirm(`Remove all ${BATCH.length} reports from the batch? (Reports already generated and logged are not affected.)`)) return;
+  BATCH = [];
+  saveBatch();
+  exitBatchEditMode();
+  setBatchStatus('Batch cleared.', '');
+}
+
+async function onGenerateBatch(){
+  setBatchStatus('', '');
+  if (!BATCH.length) return;
+  const problems = [];
+  BATCH.forEach((s, i) => {
+    validateSnapshot(s).forEach(e => problems.push(`#${i + 1} (${snapReportNo(s)}): ${e}`));
+  });
+  duplicateReportNos().forEach(no => problems.push(`Report number ${no} appears more than once.`));
+  if (typeof docx === 'undefined' || !docx.Packer) problems.push('The docx library failed to load from the CDN — check your connection and reload.');
+  if (problems.length) {
+    const el = document.getElementById('batchStatus');
+    el.className = 'error';
+    el.innerHTML = problems.map(p => `• ${escapeHtml(p)}`).join('<br>');
+    return;
+  }
+
+  const btn = document.getElementById('generateBatchBtn');
+  btn.disabled = true;
+  btn.textContent = 'Generating…';
+  try {
+    const blob = await buildDocxFromSnapshots(BATCH);
+    const first = sanitizeForFilename(snapReportNo(BATCH[0]));
+    const last = sanitizeForFilename(snapReportNo(BATCH[BATCH.length - 1]));
+    const stem = BATCH.length === 1 ? first : `Batch_${BATCH.length}_${first}_to_${last}`;
+    downloadBlob(blob, `${stem}.docx`);
+    setBatchStatus(`Generated ${BATCH.length} report${BATCH.length === 1 ? '' : 's'} in one .docx. Logging each to the sheet…`, 'ok');
+
+    let failed = [];
+    for (const s of BATCH) {
+      try { await logSnapshotToSheet(s); }
+      catch (err) { failed.push(`${snapReportNo(s)} (${err.message})`); }
+    }
+    const lastSnap = BATCH[BATCH.length - 1];
+    renderLastSubmittedInfo({
+      pageNumber: lastSnap.pageNumber || '',
+      reportNo: snapReportNo(lastSnap),
+      investigator1: ((lastSnap.signatories || {}).investigators || [])[0] || ''
+    });
+    if (failed.length) {
+      setBatchStatus(`Generated and downloaded. Could not log ${failed.length} report(s) to the sheet: ${failed.join('; ')}. The batch has been kept.`, 'error');
+    } else {
+      setBatchStatus(`Generated and downloaded. All ${BATCH.length} reports were logged to the sheet. Click "Clear batch" when you're done.`, 'ok');
+    }
+  } catch (err) {
+    setBatchStatus(`Failed to generate batch: ${err.message}`, 'error');
+    console.error(err);
+  } finally {
+    renderBatch();
+  }
+}
+
+/* =========================================================================
+   LLM-assisted bulk import of several sets into the batch
+   ========================================================================= */
+function getBulkExtractionPrompt(){
+  const on = tickedTests();
+  return `You are extracting data for SEVERAL separate solid concrete block test reports from the attached material. The material is photo(s) of handwritten lab log book page(s), and possibly one or more request letters from an Assistant Engineer. The photos may be rotated, so mentally rotate them the right way up before reading.
+
+A "set" is a group of blocks that gets its own test report. One set can include several different tests done on blocks from the same source. Start a new set whenever the log book shows a new group: a new heading or work name, a different client, supplier, block size, grade or SO number, or a new register page number. A new test table under the same heading is NOT a new set. If you are unsure whether two groups belong together, keep them as separate sets and say so in "note".
+
+Read ONLY these tests: ${on.map(t => t.name).join(', ')}. Ignore any other test.
+
+Return ONLY a single JSON object with exactly this shape. Add no other text, no markdown code fences and no explanation:
+
+{
+  "reports": [
+    {
+      "pageNumber": string or null,
+${LETTER_KEYS.map(k => `      "${k}": string or null`).join(',\n')},
+${on.map(t => promptShape(t.key, '      ')).join(',\n')},
+      "note": string or null
+    }
+  ]
+}
+
+Field notes:
+- pageNumber: the register/log book page number where this set is recorded, as written (letters and hyphens allowed, e.g. "12-A").
+${FIELD_NOTES}
+- addressee: give this ONLY if a letter for this set shows who it came from. Write the sender's name, designation and office as a multi-line block, with lines separated by \\n. Otherwise use null.
+- note: a short note on anything uncertain, such as an illegible digit, an unclear set boundary or a crossed-out value. Otherwise use null.
+
+${on.map(t => CB_PROMPT[t.key].notes).join('\n\n')}
+
+Rules:
+- Keep the sets in the order they appear in the log book, and the blocks in top-to-bottom order.
+- If a test was not done for a set, return an empty array for it.
+- Use null for anything not stated or not readable with confidence. Never guess or invent a value. A text or date field left null will be filled from defaults the user has already entered.
+- Numbers must be plain JSON numbers (no units, no quotes).
+- Normalize every date to YYYY-MM-DD.
+- Output must be valid JSON and nothing else.`;
+}
+
+function onCopyBulkPrompt(){
+  const statusEl = document.getElementById('bulkJsonApplyStatus');
+  copyToClipboard(getBulkExtractionPrompt(), () => {
+    statusEl.textContent = 'Prompt copied. Paste it into an LLM chat with the log book photo(s) and any letters attached.';
+  });
+}
+
+function onApplyBulkJson(){
+  const statusEl = document.getElementById('bulkJsonApplyStatus');
+  let data;
+  try { data = parsePastedJson('bulkJsonInput'); } catch (err) { statusEl.textContent = err.message; return; }
+  const reports = Array.isArray(data) ? data : (data && data.reports);
+  if (!Array.isArray(reports) || !reports.length) { statusEl.textContent = 'JSON must have a non-empty "reports" array.'; return; }
+  const startNum = nextBatchReportNum();
+  if (startNum === null) { statusEl.textContent = 'Enter the starting Report No. in section 1 first (or add one report to the batch manually).'; return; }
+  const on = tickedTests();
+  if (!on.length) { statusEl.textContent = 'Tick the tests to import in section 5 first.'; return; }
+  if (editingBatchIndex !== -1) exitBatchEditMode();
+
+  const base = collectFormSnapshot(); // shared defaults
+  const warnings = [];
+  let n = startNum, added = 0;
+  reports.forEach((r, ri) => {
+    const tag = `set ${ri + 1}`;
+    if (!r || typeof r !== 'object') { warnings.push(`${tag} skipped (not an object)`); return; }
+    const { values, problems, unusable } = readCommonFields(r);
+    problems.forEach(p => warnings.push(`${tag}: ${p}, left blank`));
+    const snap = Object.assign(JSON.parse(JSON.stringify(base)), unusable, values, {
+      reportNum: String(n),
+      pageNumber: hasText(r.pageNumber) ? String(r.pageNumber).trim() : '',
+      visualRemarks: '',
+      selectedTests: {}
+    });
+    // A size read for this set replaces any sizes typed by hand in 6A for the form
+    if (values.nominalSize) { snap.declaredLength = ''; snap.declaredWidth = ''; snap.declaredHeight = ''; }
+    if (hasText(r.addressee)) snap.selectedAddress = { addressId: '', address: String(r.addressee).replace(/\\n/g, '\n').trim() };
+    CB_TESTS.forEach(t => {
+      const list = Array.isArray(r[t.key]) ? r[t.key] : [];
+      const take = on.includes(t) && list.length > 0;
+      snap.selectedTests[t.key] = take;
+      snap[t.key] = blankRows(t.key, t.sample);
+      if (take) {
+        const x = rowsFromJson(t.key, list);
+        snap[t.key] = x.rows;
+        rowWarnings(t.key, x).forEach(w => warnings.push(`${tag}: ${w}`));
+      } else if (on.includes(t)) warnings.push(`${tag}: no ${t.name} data, test left out`);
+    });
+    if (hasText(r.note)) snap._note = String(r.note).trim();
+    BATCH.push(snap);
+    n++;
+    added++;
+  });
+  if (!added) { statusEl.textContent = `Nothing added. ${warnings.join('; ')}.`; return; }
+
+  saveBatch();
+  renderBatch();
+  const flagged = BATCH.slice(-added).filter(s => validateSnapshot(s).length).length;
+  let msg = `Added ${added} set(s) to the batch as report nos. ${composeReportNo(startNum, base.reportMonth, base.reportYear)} to ${composeReportNo(n - 1, base.reportMonth, base.reportYear)}.`;
+  if (flagged) msg += ` ${flagged} need attention (marked ⚠ in the batch). Click Edit to fix them.`;
+  if (warnings.length) msg += ` Check: ${warnings.join('; ')}.`;
+  statusEl.textContent = msg;
+  setBatchStatus(msg, (flagged || warnings.length) ? 'error' : 'ok');
+  document.getElementById('batchCard').scrollIntoView({ behavior: 'smooth' });
+}
+
+/* =========================================================================
+   Wiring + init
+   ========================================================================= */
+function wireEvents(){
+  wireCommonEvents();
+  const on = (id, ev, fn) => document.getElementById(id).addEventListener(ev, fn);
+  on('addToBatchBtn', 'click', onAddToBatch);
+  on('cancelEditBtn', 'click', () => {
+    exitBatchEditMode();
+    document.getElementById('statusMsg').textContent = 'Edit cancelled. The batch item was not changed. The form still holds its values.';
+  });
+  on('generateBatchBtn', 'click', onGenerateBatch);
+  on('renumberBatchBtn', 'click', onRenumberBatch);
+  on('clearBatchBtn', 'click', onClearBatch);
+  on('copyBulkPromptBtn', 'click', onCopyBulkPrompt);
+  on('applyBulkJsonBtn', 'click', onApplyBulkJson);
+  on('copyPromptBtn', 'click', onCopyPrompt);
+  on('applyJsonBtn', 'click', onApplyJson);
+  on('copySpecimenPromptBtn', 'click', onCopySpecimenPrompt);
+  on('applySpecimenJsonBtn', 'click', onApplySpecimenJson);
+  CB_TESTS.forEach(t => {
+    on(t.key + 'Body', 'input', recalcAll);
+    on(t.key + 'Body', 'change', recalcAll);
+    on(t.checkbox, 'change', updateTestCardVisibility);
+  });
+  ['nominalSize', 'sizeBasis', 'declaredLength', 'declaredWidth', 'declaredHeight', 'blockGrade', 'castingDate', 'testingDate', 'receiptDate']
+    .forEach(id => { on(id, 'input', recalcAll); on(id, 'change', recalcAll); });
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  populateMonthYear();
+  initTables();
+  renderSignatoryFields();
+  wireEvents();
+  loadBatch();
+  renderBatch();
+  updateEditBanner();
+  loadConfig();
+});
+
+/* =========================================================================
+   Document generation
+   Printed text avoids dashes and stock phrasing; it reads like the lab's
+   other certificates.
+   ========================================================================= */
+function joinWithAnd(items){
+  if (items.length <= 1) return items.join('');
+  return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
+}
+
+async function buildDocx(){
+  return buildDocxFromSnapshots([collectFormSnapshot()]); // a single report is a batch of one
+}
+
+async function buildDocxFromSnapshots(snaps){
+  const {
+    Document, Paragraph, TextRun, Table, TableRow, TableCell,
+    WidthType, AlignmentType, BorderStyle, VerticalAlign, LevelFormat
+  } = docx;
+
+  const FONT_SIZE = 22; // half-points; 22 = 11pt
+  const SMALL = 18;
+  const C = AlignmentType.CENTER;
+
+  const noBorder = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' };
+  const noBorders = { top:noBorder, bottom:noBorder, left:noBorder, right:noBorder, insideHorizontal:noBorder, insideVertical:noBorder };
+  const thinBorder = { style: BorderStyle.SINGLE, size: 4, color: '000000' };
+  const gridBorders = { top:thinBorder, bottom:thinBorder, left:thinBorder, right:thinBorder, insideHorizontal:thinBorder, insideVertical:thinBorder };
+
+  function run(text, opts = {}){
+    return new TextRun({ text: text == null ? '' : String(text), bold: !!opts.bold, italics: !!opts.italics, size: opts.size || FONT_SIZE });
+  }
+  function cell(text, opts = {}){
+    return new TableCell({
+      width: opts.width ? { size: opts.width, type: WidthType.PERCENTAGE } : undefined,
+      verticalAlign: VerticalAlign.CENTER,
+      rowSpan: opts.rowSpan || undefined,
+      columnSpan: opts.columnSpan || undefined,
+      children: [ new Paragraph({ alignment: opts.align || AlignmentType.LEFT, keepNext: !!opts.keepNext, children: [ run(text, opts) ] }) ]
+    });
+  }
+  const row = cells => new TableRow({ cantSplit: true, children: cells });
+  const head = labels => new TableRow({ tableHeader: true, cantSplit: true, children: labels.map(h => cell(h, { bold: true, align: C, keepNext: true })) });
+  const grid = rows => new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, borders: gridBorders, rows });
+  const smallNote = text => new Paragraph({ spacing: { before: 60, after: 60 }, children: [ run(text, { italics: true, size: SMALL }) ] });
+  // Data table whose last column is one merged "average" cell per group: groups = [{ rows: [[...]], avg }]
+  // Rows are kept on one page so the merged cell is not cut.
+  const avgTable = (labels, groups) => grid([ head(labels), ...groups.flatMap((g, gi) => g.rows.map((cells, i) => {
+    const keepNext = !(gi === groups.length - 1 && i === g.rows.length - 1);
+    return row([ ...cells.map(v => cell(v, { align: C, keepNext })), ...(i === 0 ? [cell(g.avg, { align: C, rowSpan: g.rows.length, keepNext })] : []) ]);
+  })) ]);
+
+  const numberingConfig = [];
+  const numberingLevel = left => [{ level: 0, format: LevelFormat.DECIMAL, text: '%1.', alignment: AlignmentType.START, style: { paragraph: { indent: { left, hanging: 360 } } } }];
+  const pageMargins = { top: Math.round(4.4 * 566.929), bottom: Math.round(3.6 * 566.929), left: 1440, right: 1440 };
+
+  // One Word section per report, so each report starts on a new page.
+  const sections = snaps.map((snap, reportIdx) => {
+    // Separate numbering per report so "Ref" and "NOTES" restart at 1
+    const REF_NUMBERING = `solidblock-report-refs-${reportIdx}`;
+    const NOTES_NUMBERING = `solidblock-report-notes-${reportIdx}`;
+    numberingConfig.push({ reference: REF_NUMBERING, levels: numberingLevel(360) }, { reference: NOTES_NUMBERING, levels: numberingLevel(720) });
+    const sv = k => (snap[k] === undefined || snap[k] === null) ? '' : String(snap[k]).trim();
+    const sel = snap.selectedTests || {};
+    const tests = CB_TESTS.filter(t => sel[t.key]);
+    const children = [];
+
+    // 1. Report No (left) and Date (right)
+    children.push(new Table({
+      width: { size: 100, type: WidthType.PERCENTAGE }, borders: noBorders,
+      rows: [ new TableRow({ children: [
+        new TableCell({ width: { size: 50, type: WidthType.PERCENTAGE }, children: [ new Paragraph({ alignment: AlignmentType.LEFT, children: [ run(snapReportNo(snap), { bold: true }) ] }) ]}),
+        new TableCell({ width: { size: 50, type: WidthType.PERCENTAGE }, children: [ new Paragraph({ alignment: AlignmentType.RIGHT, children: [ run(fmtDate(snap.reportDate)) ] }) ]})
+      ]})]
+    }));
+    children.push(new Paragraph({ text: '', spacing: { after: 100 } }));
+
+    // 2. Addressee
+    children.push(new Paragraph({ children: [ run('To,') ], spacing: { after: 40 } }));
+    const addrLines = snap.selectedAddress.address.split('\n').map(l => l.trim()).filter(Boolean);
+    addrLines.forEach((line, i) => {
+      children.push(new Paragraph({ children: [ run(line) ], spacing: { after: i === addrLines.length - 1 ? 200 : 0 } }));
+    });
+
+    // 3. Subject
+    children.push(new Paragraph({ spacing: { after: 200 },
+      children: [ run(`Sub: ${joinWithAnd(tests.map(t => t.name))} of Solid Concrete Blocks - Results`, { bold: true }) ] }));
+
+    // 4. References
+    const letterRef = sv('aeLetterRef'), letterDate = fmtDate(sv('aeLetterDate'));
+    const ref2 = letterRef ? `${letterRef} Letter from Assistant Engineer${letterDate ? ` dated ${letterDate}` : ''}` : 'Not Specified';
+    const agrNo = sv('agreementNumber'), agrDate = fmtDate(sv('agreementDate'));
+    const ref3 = agrNo ? `Agreement No ${agrNo}${agrDate ? ` dated ${agrDate}` : ''}` : 'Letter of request submitted to the department for testing';
+    const CLAUSES = {
+      dimensions: 'Cl. 4.2.3, 9.1, 9.2 and Annex B - Visual inspection and dimensions',
+      density: 'Cl. 9.3 and Annex C - Block density',
+      compressive: 'Cl. 9.4 and Annex D - Compressive strength',
+      absorption: 'Cl. 9.5 and Annex E - Water absorption',
+      shrinkage: 'Cl. 9.6 and Annex F - Drying shrinkage',
+      moisture: 'Cl. 9.7 and Annex G - Moisture movement'
+    };
+    const mainRefs = [sv('workDesc'), ref2, ref3].filter(Boolean);
+    const isRef = `IS 2185 (Part 1) : 2005 - Concrete masonry units - Specification, Part 1 Hollow and solid concrete blocks (${tests.map(t => CLAUSES[t.key]).join('; ')})`;
+    const allRefs = [...mainRefs, isRef, sv('extraRef1'), sv('extraRef2')].filter(Boolean);
+    const letterRefNo = sv('workDesc') ? 2 : 1;
+    const isRefNo = mainRefs.length + 1;
+    children.push(new Paragraph({ children: [ run('Ref:') ], spacing: { after: 40 } }));
+    allRefs.forEach((ref, i) => {
+      children.push(new Paragraph({ numbering: { reference: REF_NUMBERING, level: 0 }, spacing: { after: i === allRefs.length - 1 ? 200 : 40 }, children: [ run(ref) ] }));
+    });
+
+    // 5. Block details
+    const com = calcCompressive(snap);
+    const starred = v => v ? `${v}*` : 'Not Specified';
+    const gradeName = com.grade ? com.grade.name : '';
+    const size = sv('nominalSize');
+    const hasStar = Boolean(gradeName || sv('sourceSupplier') || sv('castingDate'));
+    const pair = (a, b, c, d) => row([ cell(a, { bold: true, width: 20 }), cell(b, { width: 30 }), cell(c, { bold: true, width: 20 }), cell(d, { width: 30 }) ]);
+    children.push(grid([
+      pair('Grade', starred(gradeName), 'Size (L x W x H)', size ? `${size} (${snap.sizeBasis === 'actual' ? 'actual' : 'nominal'})` : 'Not Specified'),
+      pair('Date of Casting', starred(fmtDate(sv('castingDate'))), 'Date of Testing', fmtDate(sv('testingDate'))),
+      row([ cell('Source / Supplier', { bold: true, width: 20 }), cell(starred(sv('sourceSupplier')), { width: 80, columnSpan: 3 }) ])
+    ]));
+
+    // 6. Date of receipt
+    children.push(new Paragraph({ spacing: { before: 0, after: hasStar ? 40 : 200 }, children: [
+      run('Date of Receipt of Specimen: ', { bold: true, size: FONT_SIZE - 2 }),
+      run(orNotSpecified(fmtDate(sv('receiptDate'))), { size: FONT_SIZE - 2 })
+    ]}));
+    if (hasStar) children.push(new Paragraph({ spacing: { after: 160 }, children: [ run(letterRef ? `* As reported by the client via Ref ${letterRefNo}` : '* As reported by the client', { italics: true, size: SMALL }) ] }));
+
+    const notes = ['The results reported pertain only to the specimens submitted in the lab.'];
+    const verdict = ok => ok ? 'the blocks tested meet this requirement' : 'the blocks tested do not meet this requirement';
+    const sampleNote = (n, req) => n < req ? ` The standard requires ${req} blocks for this test; ${n} ${n === 1 ? 'was' : 'were'} tested.` : '';
+    const sectionTitle = key => {
+      const i = tests.findIndex(t => t.key === key);
+      children.push(new Paragraph({ keepNext: true, spacing: { before: i ? 200 : 100, after: 100 }, children: [ run(`${'ABCDEF'[i]}. ${tests[i].name} (Ref ${isRefNo})`, { bold: true }) ] }));
+    };
+
+    // 7A. Visual inspection and dimensions
+    if (sel.dimensions) {
+      const d = calcDimensions(snap);
+      sectionTitle('dimensions');
+      let visual = d.defective.length === 0 ? `no visual defects in the ${d.n} block${d.n === 1 ? '' : 's'} inspected`
+        : `visual defects in ${d.defective.length} of ${d.n} blocks (Sl No ${d.defective.map(b => b.no).join(', ')})`;
+      if (sv('visualRemarks')) visual += `. ${sv('visualRemarks').replace(/\.+$/, '')}`;
+      children.push(new Paragraph({ keepNext: true, spacing: { after: 100 }, children: [ run(`Visual inspection: ${visual}.`, { size: 20 }) ] }));
+      const it = { italics: true, align: C, size: SMALL };
+      const bc = { bold: true, align: C };
+      children.push(grid([
+        head(['Sl No', 'Length (mm)', 'Width (mm)', 'Height (mm)']),
+        ...d.used.map(b => row([b.no, fx(b.l, 0), fx(b.w, 0), fx(b.h, 0)].map(v => cell(v, { align: C })))),
+        row([cell('Mean', { ...bc, keepNext: true }), ...['l', 'w', 'h'].map(k => cell(fx(d.means[k], 0), { ...bc, keepNext: true }))]),
+        row([cell('Required', it), ...['l', 'w', 'h'].map(k => cell(`${d.req[k]} ± ${DIM_TOL[k]}`, it))])
+      ]));
+      children.push(smallNote('Each value is the average of the readings on that block as per Annex B, to the nearest mm.'));
+      let line = `As per IS 2185 (Part 1) : 2005 Cl. 4.2.3, the length shall be within ± ${DIM_TOL.l} mm and the width and height within ± ${DIM_TOL.w} mm. As per Cl. 12.2, not more than two of the 20 blocks inspected shall be outside the tolerance and/or have visual defects.`;
+      line += d.outOfTol.length ? ` Outside the tolerance: ${d.outOfTol.map(b => `Sl No ${b.no} (${b.fails.join(', ')})`).join('; ')}.` : ' All blocks are within the tolerance.';
+      if (d.badCount) line += ` Blocks outside the tolerance and/or with visual defects: ${d.badCount} of ${d.n}` + (d.ok === null ? '.' : `, so ${verdict(d.ok)}.`);
+      notes.push(line + sampleNote(d.n, DIM_SAMPLE));
+    }
+
+    // 7B. Block density
+    if (sel.density) {
+      const d = calcDensity(snap);
+      sectionTitle('density');
+      children.push(avgTable(['Sl No', 'Length (mm)', 'Width (mm)', 'Height (mm)', 'Dry Mass (kg)', 'Block Density (kg/m³)', 'Average (kg/m³)'],
+        [{ rows: d.used.map(s => [s.no, s.l, s.w, s.h, fx(s.mass, 2), fx(s.res, 0)]), avg: fx(d.mean, 0) }]));
+      children.push(smallNote('Blocks oven dried to constant mass at about 100 °C before measuring and weighing (Annex C).'));
+      notes.push(`As per IS 2185 (Part 1) : 2005 Cl. 5.2, the average block density of solid blocks shall not be less than ${DENSITY_MIN} kg/m³. Average obtained ${fx(d.mean, 0)} kg/m³, so ${verdict(d.ok)}.${sampleNote(d.n, 3)}`);
+    }
+
+    // 7C. Compressive strength
+    if (sel.compressive) {
+      const d = com;
+      sectionTitle('compressive');
+      children.push(avgTable(['Sl No', 'Length (mm)', 'Width (mm)', 'Gross Area (sq.mm)', 'Maximum Load (kN)', 'Strength (N/mm²)', 'Mean Strength (N/mm²)'],
+        [{ rows: d.used.map(s => [s.no, s.l, s.w, Math.round(s.area), s.load, fx(s.res, 1)]), avg: fx(d.mean, 1) }]));
+      const bits = ['Strength is the maximum load divided by the gross area (Annex D).'];
+      if (!isNaN(d.age)) bits.push(`Age at testing ${d.age} days.`);
+      if (sv('capping')) bits.push(`Capping: ${sv('capping').replace(/\.+$/, '')}.`);
+      children.push(smallNote(bits.join(' ')));
+      const got = `average obtained ${fx(d.mean, 1)} N/mm² and lowest individual ${fx(d.min, 1)} N/mm²`;
+      const Got = got.charAt(0).toUpperCase() + got.slice(1);
+      const early = d.age < TEST_AGE;
+      const earlyText = `. The blocks were tested at ${d.age} days, before the specified age of ${TEST_AGE} days, so compliance is not stated.`;
+      let line;
+      if (d.grade) {
+        line = `As per IS 2185 (Part 1) : 2005 Cl. 9.4 and Table 2, for Grade ${d.grade.name} blocks at ${TEST_AGE} days the average compressive strength shall not be less than ${d.grade.avg.toFixed(1)} N/mm² and no individual block shall be less than ${d.grade.indiv.toFixed(1)} N/mm². ${Got}` + (early ? earlyText : `, so ${verdict(d.ok)}.`);
+      } else {
+        line = `Grade not specified. ${Got}` + (early ? earlyText : d.best
+          ? `, which satisfies the strength requirement of IS 2185 (Part 1) : 2005 Table 2 for Grade ${d.best.name}.`
+          : `, which does not satisfy the strength requirement of IS 2185 (Part 1) : 2005 Table 2 for the lowest solid block grade, C(4.0).`);
+      }
+      if (isNaN(d.age)) line += ' Date of casting is not specified, so the age at testing is not known.';
+      else if (d.age > TEST_AGE) line += ` The blocks were tested at ${d.age} days.`;
+      notes.push(line + sampleNote(d.n, 8));
+    }
+
+    // 7D. Water absorption
+    if (sel.absorption) {
+      const d = calcAbsorption(snap);
+      sectionTitle('absorption');
+      children.push(avgTable(['Sl No', 'Wet Weight (kg)', 'Dry Weight (kg)', 'Water Absorption (%)', 'Mean Absorption (%)'],
+        [{ rows: d.used.map(s => [s.no, fx(s.wet, 3), fx(s.dry, 3), fx(s.res, 2)]), avg: fx(d.mean, 2) }]));
+      children.push(smallNote('Blocks immersed in water for 24 h, weighed, and then oven dried to constant mass (Annex E).'));
+      const rounded = d.ok && d.mean > ABSORPTION_MAX ? ` (${fx(d.rounded, 0)} percent when rounded off as per IS 2)` : '';
+      notes.push(`As per IS 2185 (Part 1) : 2005 Cl. 9.5, the average water absorption shall not be more than ${ABSORPTION_MAX} percent by mass. Average obtained ${fx(d.mean, 2)} percent${rounded}, so ${verdict(d.ok)}.${sampleNote(d.n, 3)}`);
+    }
+
+    // 7E, 7F. Drying shrinkage and moisture movement
+    [['shrinkage', 'Drying Shrinkage (%)', 'drying shrinkage', 'Cl. 9.6',
+        'Specimens soaked in water for 4 days, then dried at 50 ± 1 °C to constant length. Readings are gauge readings against an Invar rod (Annex F). Results are rounded to 0.01 percent for comparison with the limit.'],
+     ['moisture', 'Moisture Movement (%)', 'moisture movement', 'Cl. 9.7',
+        'Dried specimens immersed again in water for 4 days. Readings are gauge readings against an Invar rod (Annex G). Results are rounded to 0.01 percent for comparison with the limit.']
+    ].forEach(([key, resLabel, what, clause, procedure]) => {
+      if (!sel[key]) return;
+      const d = calcMovement(snap, key);
+      sectionTitle(key);
+      const cols = key === 'shrinkage' ? [['Wet Reading (mm)', 'wetRead'], ['Dry Reading (mm)', 'dryRead']] : [['Dry Reading (mm)', 'dryRead'], ['Wet Reading (mm)', 'wetRead']];
+      const ordered = [...d.first, ...d.retest];
+      const line = s => [`${String.fromCharCode(65 + ordered.indexOf(s))}${s.retest ? ' (retest)' : ''}`, ...cols.map(c => fx(s[c[1]], 4)), fx(s.dryLen, 0), fx(s.res, 3)];
+      const groups = [{ rows: d.first.map(line), avg: fx(d.mean, 2) }];
+      if (d.retest.length) groups.push({ rows: d.retest.map(line), avg: fx(d.retestMean, 2) });
+      children.push(avgTable(['Specimen', ...cols.map(c => c[0]), 'Dry Length (mm)', resLabel, 'Average (%)'], groups));
+      children.push(smallNote(procedure));
+      let note = `As per IS 2185 (Part 1) : 2005 ${clause} and 12.4, the ${what} shall not exceed ${d.max.toFixed(2)} percent in any specimen. Average obtained ${fx(d.mean, 2)} percent`;
+      if (!d.retest.length) note += `, so ${verdict(d.ok)}.` + (d.ok ? '' : ' Cl. 12.4 provides for a retest on three more blocks.');
+      else note += `. On retest the average was ${fx(d.retestMean, 2)} percent` + (d.ok ? ` and all retested specimens are within the limit, so ${verdict(true)}.` : `, so ${verdict(false)}.`)
+        + (d.retest.length < 3 ? ` The standard requires 3 blocks for the retest; ${d.retest.length} ${d.retest.length === 1 ? 'was' : 'were'} tested.` : '');
+      notes.push(note + sampleNote(d.first.length, 3));
+    });
+
+    // 8. NOTES
+    children.push(new Paragraph({ keepNext: true, spacing: { before: 200, after: 80 }, children: [ run('NOTES:', { bold: true }) ] }));
+    notes.forEach((n, i) => {
+      children.push(new Paragraph({ numbering: { reference: NOTES_NUMBERING, level: 0 }, keepLines: true, keepNext: i === notes.length - 1,
+        spacing: { after: i === notes.length - 1 ? 300 : 0 }, children: [ run(n, { size: SMALL }) ] }));
+    });
+
+    // 9. Signatory table
+    const signatories = signatoriesFromSnapshot(snap);
+    if (signatories.length) {
+      const colWidth = Math.floor(100 / signatories.length);
+      children.push(new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, borders: noBorders, rows: [ row(signatories.map(sig => new TableCell({
+        width: { size: colWidth, type: WidthType.PERCENTAGE },
+        children: [
+          new Paragraph({ text: '' }), new Paragraph({ text: '' }),
+          new Paragraph({ alignment: C, children: [ run(sig.role, { bold: true }) ] }),
+          ...sig.names.map(name => new Paragraph({ alignment: C, children: [ run(name) ] }))
+        ]
+      }))) ] }));
+    }
+    return { properties: { page: { margin: pageMargins } }, children };
+  });
+
+  const doc = new Document({
+    styles: { default: { document: { run: { size: FONT_SIZE } } } },
+    numbering: { config: numberingConfig },
+    sections
+  });
+  return await docx.Packer.toBlob(doc);
+}
+</script>
+</body>
+</html>
